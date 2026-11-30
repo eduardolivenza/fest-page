@@ -9,7 +9,8 @@ RUN --mount=type=cache,id=gradle,target=/root/.gradle \
  && java -Djarmode=tools -jar build/libs/app.jar extract --destination /build/extracted
 
 FROM eclipse-temurin:25.0.5.1_2-jre-alpine AS runner
-RUN addgroup -g 1001 -S app && adduser -S appuser -u 1001 -G app
+RUN addgroup -g 1001 -S app && adduser -S appuser -u 1001 -G app \
+ && mkdir -p /data/media && chown appuser:app /data/media
 WORKDIR /app
 # Dependencies first: they change less often than the application classes.
 COPY --from=builder /build/extracted/lib /app/lib

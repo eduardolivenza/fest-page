@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@festpage/ui';
 import { apiFetch } from '@/lib/api';
 import { SizesEditor, SIZED_CATEGORIES } from '@/components/SizesEditor';
+import { ProductImagesEditor } from '@/components/ProductImagesEditor';
 import type { Product } from '@festpage/types';
 
 export default function EditProductPage() {
@@ -126,6 +127,10 @@ export default function EditProductPage() {
           <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
         </div>
       </form>
+
+      <div className="mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-xs">
+        <ProductImagesEditor productId={product!.id} initial={product!.images} />
+      </div>
     </div>
   );
 }

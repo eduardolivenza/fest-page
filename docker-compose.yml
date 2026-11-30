@@ -31,6 +31,11 @@ services:
       ADMIN_URL: http://localhost:3002
       # Cloudflare's always-pass test secret
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      # Product pictures uploaded from the admin, served at http://localhost:3001/media/...
+      MEDIA_DIR: /data/media
+      MEDIA_PUBLIC_URL: http://localhost:3001/media
+    volumes:
+      - media:/data/media
     ports:
       - '3001:3001'
     depends_on:
@@ -63,3 +68,4 @@ services:
 
 volumes:
   postgres_data:
+  media:

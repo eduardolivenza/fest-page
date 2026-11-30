@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Button } from '@festpage/ui';
 import { apiFetch } from '@/lib/api';
 import { SizesEditor, SIZED_CATEGORIES } from '@/components/SizesEditor';
+import type { Product } from '@festpage/types';
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -32,8 +33,9 @@ export default function NewProductPage() {
     };
 
     try {
-      await apiFetch('/api/admin/products', { method: 'POST', body: JSON.stringify(body) });
-      router.push('/dashboard/products');
+      const created = await apiFetch<Product>('/api/admin/products', { method: 'POST', body: JSON.stringify(body) });
+      // Pictures are uploaded on the edit page, once the product exists.
+      router.push(`/dashboard/products/${created.id}/edit`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al guardar');
     } finally {
@@ -110,6 +112,8 @@ export default function NewProductPage() {
             <SizesEditor />
           </div>
         )}
+
+        <p className="text-sm text-gray-500">Podrás añadir las imágenes después de guardar el producto.</p>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 

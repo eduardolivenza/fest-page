@@ -24,6 +24,7 @@ class HexagonalArchitectureTest {
             .adapter("turnstile", "..adapter.out.turnstile..")
             .adapter("password", "..adapter.out.password..")
             .adapter("mailworker", "..adapter.out.mailworker..")
+            .adapter("filesystem", "..adapter.out.filesystem..")
             .withOptionalLayers(true)
             // The composition root (FestPageApplication, UseCaseConfiguration) wires all layers together.
             .ignoreDependency(resideInAPackage("com.festdescans.api"), alwaysTrue());

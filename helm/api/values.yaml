@@ -25,6 +25,13 @@ cors:
 # (Secret "<release>-mail-worker": MAIL_WORKER_TOKEN, equal to the Worker's API_TOKEN); without it nothing is emailed.
 mailWorker:
   url: https://mailer.festdescans.com
+# Product pictures uploaded from the admin: files on the PVC "<release>-media" (templates/media-pvc.yaml, kept if the
+# release is deleted), served by the api at <publicUrl>/products/<productId>/<imageId>.<ext> with a 1-year immutable
+# cache, so Cloudflare serves most requests. Not in the PostgreSQL dump: back the volume up as well.
+media:
+  publicUrl: https://api.festdescans.com/media
+  persistence:
+    size: 2Gi
 # Secrets are SealedSecrets in templates/ (encrypted for the homelab cluster's
 # sealed-secrets controller, safe to commit):
 #   sealed-secret.yaml            -> Secret "fest-descans-api": JWT_SECRET, password (app user),

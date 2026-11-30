@@ -30,6 +30,11 @@ describe('apiFetch', () => {
     expect(fetchMock.mock.calls[1]![1].headers).toMatchObject({ 'Content-Type': 'application/json' });
   });
 
+  it('lets the browser set the multipart content type for uploads', async () => {
+    await apiFetch('/api/admin/products/p1/images', { method: 'POST', body: new FormData() });
+    expect(fetchMock.mock.calls[0]![1].headers).not.toHaveProperty('Content-Type');
+  });
+
   it('returns undefined for 204 No Content', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     expect(await apiFetch('/api/admin/contacts/c1', { method: 'DELETE' })).toBeUndefined();

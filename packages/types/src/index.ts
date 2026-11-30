@@ -6,6 +6,9 @@ export interface ProductImage {
   id: string;
   url: string;
   alt: string | null;
+  /** Order on the product page: the lowest is the main picture. */
+  position: number;
+  productId: string;
 }
 
 export interface ProductSize {

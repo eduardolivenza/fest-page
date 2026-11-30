@@ -8,11 +8,14 @@ import com.festdescans.api.application.fakes.DirectTransactionRunner;
 import com.festdescans.api.application.fakes.Fixtures;
 import com.festdescans.api.application.fakes.InMemoryDatabase;
 import com.festdescans.api.application.fakes.MutableClock;
+import com.festdescans.api.application.fakes.RecordingImageStorage;
 import com.festdescans.api.application.fakes.SequentialIdGenerator;
+import com.festdescans.api.application.port.out.ImageStorageException;
 import com.festdescans.api.domain.order.Order;
 import com.festdescans.api.domain.order.OrderItem;
 import com.festdescans.api.domain.order.OrderStatus;
 import com.festdescans.api.domain.order.ProductSummary;
+import com.festdescans.api.domain.product.NewProductImage;
 import com.festdescans.api.domain.product.NewProductSize;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductCategory;
@@ -20,7 +23,11 @@ import com.festdescans.api.domain.product.ProductChanges;
 import com.festdescans.api.domain.product.ProductDraft;
 import com.festdescans.api.domain.product.ProductFilter;
 import com.festdescans.api.domain.product.ProductInUseException;
+import com.festdescans.api.domain.product.ProductImage;
 import com.festdescans.api.domain.product.SlugAlreadyUsedException;
+import com.festdescans.api.domain.product.TooManyImagesException;
+import com.festdescans.api.domain.product.UnsupportedImageException;
+import com.festdescans.api.domain.shared.InvalidDataException;
 import com.festdescans.api.domain.shared.NotFoundException;
 import com.festdescans.api.domain.shared.PageRequest;
 import java.math.BigDecimal;
@@ -34,8 +41,9 @@ class ProductServiceTest {
     private final InMemoryDatabase db = new InMemoryDatabase();
     private final DirectTransactionRunner tx = new DirectTransactionRunner();
     private final MutableClock clock = new MutableClock(Instant.parse("2026-11-11T09:00:00.123456Z"));
+    private final RecordingImageStorage storage = new RecordingImageStorage();
     private final ProductService service =
-            new ProductService(db.productRepository, new SequentialIdGenerator(), tx, clock);
+            new ProductService(db.productRepository, storage, new SequentialIdGenerator(), tx, clock);
 
     @Test
     void catalogueListsFeaturedFirstThenNewestWithOneThumbnail() {
@@ -122,5 +130,97 @@ class ProductServiceTest {
         assertThat(db.products).doesNotContainKey("p1");
         assertThatThrownBy(() -> service.deleteProduct("p2")).isInstanceOf(ProductInUseException.class);
         assertThatThrownBy(() -> service.deleteProduct("p1")).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void deletingAProductDeletesItsPictures() {
+        db.products.put("p1", Fixtures.withImagesAndSizes(Fixtures.product("p1", "a", "10")));
+
+        service.deleteProduct("p1");
+
+        assertThat(storage.deleted()).containsExactlyInAnyOrder("/a.jpg", "/b.jpg");
+    }
+
+    @Test
+    void uploadsAPictureAndAppendsIt() {
+        db.products.put("p1", Fixtures.product("p1", "a", "10"));
+        clock.advance(Duration.ofHours(1));
+
+        Product updated = service.addImage("p1", new NewProductImage(Fixtures.JPEG, "Davant"));
+
+        assertThat(storage.stored()).containsOnlyKeys("products/p1/id-1.jpg");
+        assertThat(storage.stored().get("products/p1/id-1.jpg").mediaType()).isEqualTo("image/jpeg");
+        assertThat(updated.images()).singleElement().satisfies(i -> {
+            assertThat(i.id()).isEqualTo("id-1");
+            assertThat(i.url()).isEqualTo("https://media.test/products/p1/id-1.jpg");
+            assertThat(i.alt()).isEqualTo("Davant");
+        });
+        assertThat(db.products.get("p1").images()).hasSize(1);
+        assertThat(updated.updatedAt()).isAfter(updated.createdAt());
+
+        Product second = service.addImage("p1", new NewProductImage(Fixtures.PNG, null));
+        assertThat(second.images()).extracting(ProductImage::url).last()
+                .isEqualTo("https://media.test/products/p1/id-2.png");
+    }
+
+    @Test
+    void rejectedPicturesNeverReachTheStorage() {
+        db.products.put("p1", Fixtures.product("p1", "a", "10"));
+
+        assertThatThrownBy(() -> service.addImage("p1", new NewProductImage("<svg/>".getBytes(), null)))
+                .isInstanceOf(UnsupportedImageException.class);
+        assertThatThrownBy(() -> service.addImage("nope", new NewProductImage(Fixtures.JPEG, null)))
+                .isInstanceOf(NotFoundException.class);
+        for (int i = 0; i < Product.MAX_IMAGES; i++) {
+            service.addImage("p1", new NewProductImage(Fixtures.JPEG, null));
+        }
+        storage.reset();
+        assertThatThrownBy(() -> service.addImage("p1", new NewProductImage(Fixtures.JPEG, null)))
+                .isInstanceOf(TooManyImagesException.class);
+        assertThat(storage.stored()).isEmpty();
+    }
+
+    @Test
+    void aStorageFailureChangesNothing() {
+        db.products.put("p1", Fixtures.product("p1", "a", "10"));
+        storage.failWith(new ImageStorageException("disk full"));
+
+        assertThatThrownBy(() -> service.addImage("p1", new NewProductImage(Fixtures.JPEG, null)))
+                .isInstanceOf(ImageStorageException.class);
+        assertThat(db.products.get("p1").images()).isEmpty();
+    }
+
+    @Test
+    void anInvalidAltDeletesTheUploadedFile() {
+        db.products.put("p1", Fixtures.product("p1", "a", "10"));
+
+        assertThatThrownBy(() -> service.addImage("p1", new NewProductImage(Fixtures.JPEG, "x".repeat(201))))
+                .isInstanceOf(InvalidDataException.class);
+        assertThat(storage.stored()).isEmpty();
+        assertThat(storage.deleted()).containsExactly("https://media.test/products/p1/id-1.jpg");
+    }
+
+    @Test
+    void removesAPictureAndItsFile() {
+        db.products.put("p1", Fixtures.withImagesAndSizes(Fixtures.product("p1", "a", "10")));
+
+        service.removeImage("p1", "img-1");
+
+        assertThat(db.products.get("p1").images()).extracting(ProductImage::id).containsExactly("img-2");
+        assertThat(storage.deleted()).containsExactly("/a.jpg");
+        assertThatThrownBy(() -> service.removeImage("p1", "img-1")).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.removeImage("nope", "img-2")).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void reordersPictures() {
+        db.products.put("p1", Fixtures.withImagesAndSizes(Fixtures.product("p1", "a", "10")));
+
+        Product updated = service.reorderImages("p1", List.of("img-2", "img-1"));
+
+        assertThat(updated.images()).extracting(ProductImage::id).containsExactly("img-2", "img-1");
+        assertThat(db.products.get("p1").images()).extracting(ProductImage::id).containsExactly("img-2", "img-1");
+        assertThatThrownBy(() -> service.reorderImages("p1", List.of("img-2")))
+                .isInstanceOf(InvalidDataException.class);
     }
 }

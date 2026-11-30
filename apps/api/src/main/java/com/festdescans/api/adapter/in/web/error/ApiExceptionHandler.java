@@ -2,10 +2,15 @@ package com.festdescans.api.adapter.in.web.error;
 
 import com.festdescans.api.application.port.in.CaptchaFailedException;
 import com.festdescans.api.application.port.in.InvalidCredentialsException;
+import com.festdescans.api.application.port.out.ImageStorageException;
+import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
 import com.festdescans.api.domain.order.UnknownProductsException;
 import com.festdescans.api.domain.product.ProductInUseException;
+import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.SlugAlreadyUsedException;
+import com.festdescans.api.domain.product.TooManyImagesException;
+import com.festdescans.api.domain.product.UnsupportedImageException;
 import com.festdescans.api.domain.shared.InvalidDataException;
 import com.festdescans.api.domain.shared.NotFoundException;
 import java.util.List;
@@ -24,6 +29,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** Maps business and framework errors to the api's status codes and {@code { message }} bodies. */
@@ -51,7 +59,8 @@ class ApiExceptionHandler {
     }
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class,
-            HandlerMethodValidationException.class, InvalidDataException.class})
+            HandlerMethodValidationException.class, InvalidDataException.class,
+            MissingServletRequestPartException.class, MultipartException.class})
     ResponseEntity<ErrorResponse> invalidInput(Exception e) {
         return status(HttpStatus.BAD_REQUEST, INVALID_DATA);
     }
@@ -89,6 +98,32 @@ class ApiExceptionHandler {
     @ExceptionHandler(RecipientAlreadyExistsException.class)
     ResponseEntity<ErrorResponse> recipientExists(RecipientAlreadyExistsException e) {
         return status(HttpStatus.CONFLICT, "Este email ya está en la lista");
+    }
+
+    @ExceptionHandler(TooManyImagesException.class)
+    ResponseEntity<ErrorResponse> tooManyImages(TooManyImagesException e) {
+        return status(HttpStatus.CONFLICT, "Máximo " + Product.MAX_IMAGES + " imágenes por producto");
+    }
+
+    @ExceptionHandler(UnsupportedImageException.class)
+    ResponseEntity<ErrorResponse> unsupportedImage(UnsupportedImageException e) {
+        return status(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Formato no admitido: usa JPEG, PNG o WebP");
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ErrorResponse> uploadTooLarge(MaxUploadSizeExceededException e) {
+        return status(HttpStatus.CONTENT_TOO_LARGE, "La imagen supera el tamaño máximo (10 MB)");
+    }
+
+    @ExceptionHandler(ImageStorageUnavailableException.class)
+    ResponseEntity<ErrorResponse> imageStorageUnavailable(ImageStorageUnavailableException e) {
+        return status(HttpStatus.SERVICE_UNAVAILABLE, "El almacenamiento de imágenes no está configurado");
+    }
+
+    @ExceptionHandler(ImageStorageException.class)
+    ResponseEntity<ErrorResponse> imageStorageFailed(ImageStorageException e) {
+        log.warn("Image upload failed: {}", e.getMessage());
+        return status(HttpStatus.BAD_GATEWAY, "No se pudo guardar la imagen, inténtalo de nuevo");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

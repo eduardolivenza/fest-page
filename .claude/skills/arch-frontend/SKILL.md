@@ -34,7 +34,7 @@ Pattern for a page: `page.tsx` stays a **server component** that only exports `m
 
 ## admin structure
 
-Everything under `/dashboard` is client-side. `dashboard/layout.tsx` checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor`), orders, contacts, notifications (emails that receive every contact message). UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
+Everything under `/dashboard` is client-side. `dashboard/layout.tsx` checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor` and `ProductImagesEditor`: pictures are uploaded, deleted and reordered immediately via `/api/admin/products/{id}/images`, independent of the form's Save; new products redirect to their edit page to add pictures), orders, contacts, notifications (emails that receive every contact message). UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
 
 ## Shared UI and styling
 
@@ -44,7 +44,7 @@ Everything under `/dashboard` is client-side. `dashboard/layout.tsx` checks `loc
 - Brand tokens in `packages/config/src/theme.css` (`@theme`): `brand-blue-*` (navy, #1B3566) and `brand-green-*` (lime, #8CC63F), `font-sans` (Inter), `font-display` (Montserrat). The same file keeps the v3 defaults v4 changed (border color gray-200, placeholder gray-400, pointer cursor on buttons). Fonts via Google Fonts `@import url(...)` at the **top** of `globals.css`.
 - v4 class names: `shadow-xs` (old `shadow-sm`), `rounded-sm` (old `rounded`), `outline-hidden` (old `outline-none`), `bg-linear-to-*`, `shrink-*`. Bare `ring` is 1px: always write `ring-2` + a ring color. Supported browsers: Safari 16.4+, Chrome 111+, Firefox 128+.
 - Logos in `apps/web/public/`: `Logo.PNG` for the navbar (light background), `LOGO_fest.png` for the footer (dark background; don't apply `brightness-0 invert`).
-- Images: `next/image` with `remotePatterns` allowing any https host (product images are external URLs).
+- Images: product pictures are absolute URLs (uploaded ones: `https://api.festdescans.com/media/...`, served by the api); rendered with plain `<img>`. `next/image` `remotePatterns` allows any https host. `apiFetch` leaves the Content-Type to the browser for `FormData` bodies (multipart uploads); `lib/prepareImage.ts` downscales pictures before upload.
 
 ## Turnstile
 
