@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: fest-descans-api-mail-worker
+  namespace: fest-descans
+spec:
+  encryptedData:
+    MAIL_WORKER_TOKEN: AgALB7+bZRnudcDwq5e8m7AuqJg7hTqYvmVaA84nqf5yYBo8B5BzVqBKRZdpoKcMOugS2eO5zl01v/i+SmfNhQEqoSdTelVJzhv+uyJIgNGOEuQOYlK55URM8aXpD7ttZPQY3HLTvix2+0nvOOoNBWtJ5RACvKArePBDv0Njhzmx+lv4yQzLIIlGl45MKY8jhcBbKATFpj9yUn6XAxvaCoQisj447XScmT7gbBXRZQ8VvVBpsHRe3NhAqcKvl6rvXwILvEdaC16bwoJepG/kXSnBM9gN3x7PCax2oSGo192CoEaIy5pS2Jz5d/vcdimLwtVkivXx6bjBav+cmJ7rXBKlDDytHfZ4W2zGGu37c4+4DIoqmmGxh3TmcwGTlFTSM7dWt/+kWkoHnEADjFJlOpNvRuYquTjY97kjYwSJuUST9urch+ZZQI35f0u9I/WWP2zfju6oH39UsgNB3cRy4RBsd4N/96Yo1KK0p0ok2fdtZg/KhpwpS53AJL+z4ITVzSZt1MRyH5Jc+fW28OqGH9wJolSFt2e/hn/88Em9fOzqHTdmmp28xGq9fZTRSQg4KVbHfGU0Ut+9EyUFFK5OQOZm4e1FQkF+45U0Xu7kWPBVD4d5TfU04pBqIHyZau87NkQYGO09YxOX36v9zt4VHpcuFs9Fo36U8fm7nbj7hBPqCzIY1uOJoRMv+rfW/WY7K9XC5KkTsjHrL8Hhy1VuDDYgtT2/WnTxKz4Z72KTMfj6prbdd8KarODkvZsCDLS25O0U31Rg0hx+mS00ScUX9T5F
+  template:
+    metadata:
+      name: fest-descans-api-mail-worker
+      namespace: fest-descans
