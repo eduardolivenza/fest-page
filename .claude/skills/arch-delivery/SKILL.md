@@ -53,7 +53,7 @@ Tunnel routes in the homelab repo (`components/cloudflared/values.yaml`): `festd
 
 ## Mail Worker (`apps/mail-worker`)
 
-A Cloudflare Worker, **not** in the cluster and not deployed by CI: `pnpm --filter @festpage/mail-worker run deploy` (wrangler, logged in to the Cloudflare account). Hostname `mailer.festdescans.com` (custom domain, DNS record created by wrangler). PR checks only typecheck and test it. Its `API_TOKEN` secret (`wrangler secret put API_TOKEN`) must equal the api's `MAIL_WORKER_TOKEN`. Setup and rotation: `apps/mail-worker/README.md`.
+A Cloudflare Worker, **not** in the cluster (ArgoCD doesn't deploy it). `deploy-mail-worker.yml` runs `wrangler deploy` on pushes to main touching `apps/mail-worker/**` (and `workflow_dispatch`), with repo secrets `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers" template, scoped to the account + festdescans.com zone) and `CLOUDFLARE_ACCOUNT_ID`; by hand: `pnpm --filter @festpage/mail-worker run deploy`. No version tag or image: the deploy is the Worker. Hostname `mailer.festdescans.com` (custom domain, DNS record created by wrangler). Its `API_TOKEN` secret (`wrangler secret put API_TOKEN`) must equal the api's `MAIL_WORKER_TOKEN`. Setup and rotation: `apps/mail-worker/README.md`.
 
 ## Renovate
 

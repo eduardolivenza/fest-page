@@ -13,7 +13,8 @@ api (K3s) ──POST https://mailer.festdescans.com/send──▶ Worker ──s
 - **Workers Free plan:** Cloudflare only delivers to **verified destination addresses**. Every email listed in the
   admin (Notificaciones) must also be verified in Cloudflare, or it gets `E_RECIPIENT_NOT_ALLOWED` (the api logs the code;
   the other recipients still get the email).
-- Not deployed by CI and not part of ArgoCD: deploy it by hand after changing it (below).
+- Not part of ArgoCD: `.github/workflows/deploy-mail-worker.yml` deploys it when `apps/mail-worker/**` changes on
+  main (or by hand from the Actions tab). The first deploy and the token are manual (below).
 
 ## First-time setup
 
@@ -48,6 +49,17 @@ All in the Cloudflare dashboard of the account that owns `festdescans.com`, then
      -d '{"to":["you@example.com"],"subject":"Prueba mail Worker","text":"Hola"}'
    # {"sent":["you@example.com"],"failed":[]}
    ```
+
+## Automatic deploys (GitHub Actions)
+
+`deploy-mail-worker.yml` runs typecheck + tests, then `wrangler deploy`. It needs two repository secrets
+(GitHub → Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_API_TOKEN`: Cloudflare dashboard → My Profile → API Tokens → Create Token → template
+  **Edit Cloudflare Workers**; limit *Account Resources* to this account and *Zone Resources* to `festdescans.com`.
+- `CLOUDFLARE_ACCOUNT_ID`: Workers & Pages overview, right column.
+
+Deploys don't touch the Worker's `API_TOKEN` secret (Cloudflare keeps it across deploys), so CI never sees it.
 
 ## Rotating the token
 
