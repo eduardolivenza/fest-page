@@ -3,11 +3,13 @@ package com.festdescans.api.adapter.out.persistence;
 import com.festdescans.api.adapter.out.persistence.entity.AdminUserEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ContactRequestEntity;
 import com.festdescans.api.adapter.out.persistence.entity.CustomerEntity;
+import com.festdescans.api.adapter.out.persistence.entity.NotificationRecipientEntity;
 import com.festdescans.api.adapter.out.persistence.entity.OrderEntity;
 import com.festdescans.api.adapter.out.persistence.entity.OrderItemEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductEntity;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.contact.ContactRequest;
+import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.order.Customer;
 import com.festdescans.api.domain.order.Order;
 import com.festdescans.api.domain.order.OrderItem;
@@ -85,6 +87,10 @@ final class EntityMapper {
     static ContactRequest contact(ContactRequestEntity e) {
         return new ContactRequest(e.getId(), e.getName(), e.getEmail(), e.getPhone(), e.getMessage(), e.isRead(),
                 instant(e.getCreatedAt()));
+    }
+
+    static NotificationRecipient recipient(NotificationRecipientEntity e) {
+        return new NotificationRecipient(e.getId(), e.getEmail(), instant(e.getCreatedAt()));
     }
 
     static AdminUser admin(AdminUserEntity e) {

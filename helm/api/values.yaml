@@ -20,6 +20,11 @@ resources:
 cors:
   webUrl: https://festdescans.com
   adminUrl: https://admin.festdescans.com
+# Contact form messages are emailed to the addresses listed in the admin (Notificaciones) by the Cloudflare
+# Worker in apps/mail-worker. The token is the SealedSecret templates/sealed-mail-worker.yaml
+# (Secret "<release>-mail-worker": MAIL_WORKER_TOKEN, equal to the Worker's API_TOKEN); without it nothing is emailed.
+mailWorker:
+  url: https://mailer.festdescans.com
 # Secrets are SealedSecrets in templates/ (encrypted for the homelab cluster's
 # sealed-secrets controller, safe to commit):
 #   sealed-secret.yaml            -> Secret "fest-descans-api": JWT_SECRET, password (app user),
@@ -27,6 +32,8 @@ cors:
 #   sealed-ghcr-credentials.yaml  -> Secret "ghcr-credentials" (ghcr.io pull secret for web/admin/api)
 #   sealed-turnstile.yaml         -> Secret "fest-descans-api-turnstile": TURNSTILE_SECRET_KEY
 #                                   (optional: without it the contact form captcha is not enforced)
+#   sealed-mail-worker.yaml       -> Secret "fest-descans-api-mail-worker": MAIL_WORKER_TOKEN
+#                                   (optional: without it contact messages are not emailed)
 # Rotate: kubectl create secret ... --dry-run=client -o yaml | kubeseal -o yaml > templates/<file>.yaml
 # DB passwords are only read at first init: also ALTER USER inside PostgreSQL when rotating.
 # Full guide: homelab repo, .claude/skills/homelab-secrets/SKILL.md

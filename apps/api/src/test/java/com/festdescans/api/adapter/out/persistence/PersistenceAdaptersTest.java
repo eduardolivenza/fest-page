@@ -7,10 +7,13 @@ import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.ContactRepository;
 import com.festdescans.api.application.port.out.CustomerRepository;
 import com.festdescans.api.application.port.out.IdGenerator;
+import com.festdescans.api.application.port.out.NotificationRecipientRepository;
 import com.festdescans.api.application.port.out.OrderRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.application.port.out.TransactionRunner;
 import com.festdescans.api.domain.contact.ContactRequest;
+import com.festdescans.api.domain.notification.NotificationRecipient;
+import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
 import com.festdescans.api.domain.order.Customer;
 import com.festdescans.api.domain.order.Order;
 import com.festdescans.api.domain.order.OrderItem;
@@ -58,6 +61,7 @@ class PersistenceAdaptersTest {
     @Autowired OrderRepository orders;
     @Autowired ContactRepository contacts;
     @Autowired AdminUserRepository admins;
+    @Autowired NotificationRecipientRepository recipients;
     @Autowired TransactionRunner tx;
     @Autowired IdGenerator ids;
     @Autowired JdbcClient jdbc;
@@ -66,7 +70,7 @@ class PersistenceAdaptersTest {
     void emptyTables() {
         jdbc.sql("""
                 truncate "OrderItem", "Order", "Customer", "ProductSize", "ProductImage", "Product",
-                         "ContactRequest", "AdminUser" cascade""").update();
+                         "ContactRequest", "AdminUser", "NotificationRecipient" cascade""").update();
     }
 
     private Product product(String id, ProductCategory category, boolean featured, Instant createdAt,
@@ -191,6 +195,25 @@ class PersistenceAdaptersTest {
         assertThat(contacts.findById("c1").orElseThrow().read()).isTrue();
         assertThat(contacts.deleteById("c1")).isTrue();
         assertThat(contacts.deleteById("c1")).isFalse();
+    }
+
+    @Test
+    void storesListsAndDeletesNotificationRecipients() {
+        recipients.save(new NotificationRecipient("r2", "b@festdescans.com", T0.plusSeconds(1)));
+        recipients.save(new NotificationRecipient("r1", "a@festdescans.com", T0));
+
+        assertThat(recipients.findAll()).containsExactly(
+                new NotificationRecipient("r1", "a@festdescans.com", T0),
+                new NotificationRecipient("r2", "b@festdescans.com", T0.plusSeconds(1)));
+        assertThat(recipients.existsByEmail("a@festdescans.com")).isTrue();
+        assertThat(recipients.existsByEmail("c@festdescans.com")).isFalse();
+        // The unique index, for two admins adding the same address at once.
+        assertThatThrownBy(() -> recipients.save(new NotificationRecipient("r3", "a@festdescans.com", T0)))
+                .isInstanceOf(RecipientAlreadyExistsException.class);
+
+        assertThat(recipients.deleteById("r1")).isTrue();
+        assertThat(recipients.deleteById("r1")).isFalse();
+        assertThat(recipients.findAll()).extracting(NotificationRecipient::id).containsExactly("r2");
     }
 
     @Test

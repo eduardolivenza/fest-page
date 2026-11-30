@@ -34,7 +34,7 @@ Pattern for a page: `page.tsx` stays a **server component** that only exports `m
 
 ## admin structure
 
-Everything under `/dashboard` is client-side. `dashboard/layout.tsx` checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor`), orders, contacts. UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
+Everything under `/dashboard` is client-side. `dashboard/layout.tsx` checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor`), orders, contacts, notifications (emails that receive every contact message). UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
 
 ## Shared UI and styling
 

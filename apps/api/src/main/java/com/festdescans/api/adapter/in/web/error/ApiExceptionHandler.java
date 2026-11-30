@@ -2,6 +2,7 @@ package com.festdescans.api.adapter.in.web.error;
 
 import com.festdescans.api.application.port.in.CaptchaFailedException;
 import com.festdescans.api.application.port.in.InvalidCredentialsException;
+import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
 import com.festdescans.api.domain.order.UnknownProductsException;
 import com.festdescans.api.domain.product.ProductInUseException;
 import com.festdescans.api.domain.product.SlugAlreadyUsedException;
@@ -83,6 +84,11 @@ class ApiExceptionHandler {
     @ExceptionHandler(SlugAlreadyUsedException.class)
     ResponseEntity<ErrorResponse> slugTaken(SlugAlreadyUsedException e) {
         return status(HttpStatus.CONFLICT, "Ya existe un producto con este slug");
+    }
+
+    @ExceptionHandler(RecipientAlreadyExistsException.class)
+    ResponseEntity<ErrorResponse> recipientExists(RecipientAlreadyExistsException e) {
+        return status(HttpStatus.CONFLICT, "Este email ya está en la lista");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

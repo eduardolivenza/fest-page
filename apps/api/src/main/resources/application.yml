@@ -1,5 +1,6 @@
 # Environment variables (Helm chart, docker-compose, .env.example) override these defaults:
-#   SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD, JWT_SECRET, WEB_URL, ADMIN_URL, TURNSTILE_SECRET_KEY, PORT
+#   SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD, JWT_SECRET, WEB_URL, ADMIN_URL, TURNSTILE_SECRET_KEY, PORT,
+#   MAIL_WORKER_URL, MAIL_WORKER_TOKEN
 spring:
   application:
     name: festpage-api
@@ -54,6 +55,11 @@ festpage:
     cors-origins: ${WEB_URL:http://localhost:3000},${ADMIN_URL:http://localhost:3002}
   turnstile:
     secret-key: ${TURNSTILE_SECRET_KEY:}
+  # Contact messages emailed through apps/mail-worker (Cloudflare). Both empty = not emailed.
+  mail-worker:
+    url: ${MAIL_WORKER_URL:}
+    token: ${MAIL_WORKER_TOKEN:}
+    admin-url: ${ADMIN_URL:http://localhost:3002}
 
 # Same URLs as the Node api: Swagger UI at /docs, OpenAPI JSON at /docs/json.
 springdoc:

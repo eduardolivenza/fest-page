@@ -67,6 +67,13 @@ export interface ContactRequest {
   createdAt: Date;
 }
 
+/** Back office: an email address that receives every contact form message. */
+export interface NotificationRecipient {
+  id: string;
+  email: string;
+  createdAt: Date;
+}
+
 export interface AdminUser {
   id: string;
   email: string;

@@ -1,21 +1,26 @@
 package com.festdescans.api;
 
+import com.festdescans.api.adapter.out.mailworker.MailWorkerContactNotifier;
 import com.festdescans.api.adapter.out.password.Argon2PasswordHasher;
 import com.festdescans.api.adapter.out.turnstile.TurnstileCaptchaVerifier;
 import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.CaptchaVerifier;
+import com.festdescans.api.application.port.out.ContactNotifier;
 import com.festdescans.api.application.port.out.ContactRepository;
 import com.festdescans.api.application.port.out.CustomerRepository;
 import com.festdescans.api.application.port.out.IdGenerator;
+import com.festdescans.api.application.port.out.NotificationRecipientRepository;
 import com.festdescans.api.application.port.out.OrderRepository;
 import com.festdescans.api.application.port.out.PasswordVerifier;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.application.port.out.TransactionRunner;
 import com.festdescans.api.application.service.AdminAuthService;
 import com.festdescans.api.application.service.ContactService;
+import com.festdescans.api.application.service.NotificationRecipientService;
 import com.festdescans.api.application.service.OrderService;
 import com.festdescans.api.application.service.ProductService;
 import java.time.Clock;
+import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -24,7 +29,7 @@ import org.springframework.context.annotation.Configuration;
 
 /** The application layer has no Spring annotations: its services and the plain-Java adapters are wired here. */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(TurnstileProperties.class)
+@EnableConfigurationProperties({TurnstileProperties.class, MailWorkerProperties.class})
 class UseCaseConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(UseCaseConfiguration.class);
@@ -54,9 +59,28 @@ class UseCaseConfiguration {
         return new ProductService(products, ids, tx, clock);
     }
 
+    /** Without the mail Worker's url and token, messages are stored but not emailed. Sent on virtual threads. */
     @Bean
-    ContactService contactService(ContactRepository contacts, CaptchaVerifier captcha, IdGenerator ids, Clock clock) {
-        return new ContactService(contacts, captcha, ids, clock);
+    ContactNotifier contactNotifier(MailWorkerProperties mail) {
+        if (!mail.enabled()) {
+            log.warn("MAIL_WORKER_URL and MAIL_WORKER_TOKEN (32+ characters) are not both set: "
+                    + "contact messages are NOT emailed");
+            return (contact, recipients) -> { };
+        }
+        return new MailWorkerContactNotifier(mail.url(), mail.token(), mail.adminUrl(), mail.timeout(),
+                Executors.newVirtualThreadPerTaskExecutor());
+    }
+
+    @Bean
+    ContactService contactService(ContactRepository contacts, CaptchaVerifier captcha,
+            NotificationRecipientRepository recipients, ContactNotifier notifier, IdGenerator ids, Clock clock) {
+        return new ContactService(contacts, captcha, recipients, notifier, ids, clock);
+    }
+
+    @Bean
+    NotificationRecipientService notificationRecipientService(NotificationRecipientRepository recipients,
+            IdGenerator ids, Clock clock) {
+        return new NotificationRecipientService(recipients, ids, clock);
     }
 
     @Bean

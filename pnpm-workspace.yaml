@@ -4,7 +4,8 @@ packages:
 
 # pnpm 12 fails the install when a dependency has an install script that is not listed here.
 allowBuilds:
-  esbuild: true          # vitest
+  esbuild: true          # vitest, wrangler
+  workerd: true          # wrangler (apps/mail-worker): installs the local Workers runtime binary
   '@parcel/watcher': false  # optional native build, pulled in by sass (via next/vite peers)
 
 # Don't let `pnpm run` start an install when node_modules looks stale (Docker build stages

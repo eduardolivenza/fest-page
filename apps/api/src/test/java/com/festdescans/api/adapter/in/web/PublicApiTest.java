@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.festdescans.api.application.fakes.Fixtures;
 import com.festdescans.api.application.fakes.RecordingCaptchaVerifier.Check;
 import com.festdescans.api.domain.contact.ContactRequest;
+import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.order.Order;
 import com.festdescans.api.domain.product.ProductCategory;
 import org.junit.jupiter.api.Nested;
@@ -99,6 +100,18 @@ class PublicApiTest extends WebTestBase {
                     .containsOnlyKeys("name", "email", "message");
             assertThat(db.contacts).isEmpty();
             assertThat(captcha.checks()).isEmpty();
+        }
+
+        @Test
+        void forwardsASavedMessageToTheConfiguredRecipients() {
+            db.recipients.put("r1", new NotificationRecipient("r1", "botiga@festdescans.com", Fixtures.T0));
+
+            assertThat(postJson("/api/contacts", VALID)).hasStatus(201);
+
+            assertThat(notifier.sent()).singleElement().satisfies(sent -> {
+                assertThat(sent.recipients()).containsExactly("botiga@festdescans.com");
+                assertThat(sent.contact().email()).isEqualTo("maria@example.com");
+            });
         }
 
         @Test

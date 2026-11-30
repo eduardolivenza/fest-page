@@ -67,6 +67,15 @@ spec:
                   name: {{ .Release.Name }}-turnstile
                   key: TURNSTILE_SECRET_KEY
                   optional: true
+            # Contact form messages emailed through apps/mail-worker (Cloudflare). No token = not emailed.
+            - name: MAIL_WORKER_URL
+              value: {{ .Values.mailWorker.url | quote }}
+            - name: MAIL_WORKER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-mail-worker
+                  key: MAIL_WORKER_TOKEN
+                  optional: true
             - name: WEB_URL
               value: {{ .Values.cors.webUrl | quote }}
             - name: ADMIN_URL

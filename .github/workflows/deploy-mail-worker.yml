@@ -1,0 +1,66 @@
+name: Deploy — mail Worker
+
+# Deploys apps/mail-worker to Cloudflare when it changes on main (it is not in the cluster, so ArgoCD can't).
+# PR checks already typecheck and test it; this re-runs them before deploying.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   API token from the "Edit Cloudflare Workers" template, limited to this account
+#                          and the festdescans.com zone
+#   CLOUDFLARE_ACCOUNT_ID  the account id (Cloudflare dashboard → Workers & Pages, right column)
+#
+# The Worker's own API_TOKEN secret is NOT managed here: it lives in Cloudflare and survives deploys
+# (set or rotate it by hand, see apps/mail-worker/README.md).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mail-worker/**'
+      - '.github/workflows/deploy-mail-worker.yml'
+  workflow_dispatch:
+
+# Never cancel a deploy halfway; run them one after another.
+concurrency:
+  group: deploy-mail-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  deploy:
+    name: Test and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # pnpm version comes from "packageManager" in package.json
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @festpage/mail-worker run typecheck
+      - run: pnpm --filter @festpage/mail-worker test
+
+      - name: Check Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (see this workflow's header)."
+            exit 1
+          fi
+
+      # wrangler is the version pinned in apps/mail-worker (lockfile); it reads the credentials from the env.
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: pnpm --filter @festpage/mail-worker run deploy
