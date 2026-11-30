@@ -3,10 +3,13 @@ package com.festdescans.api.application.fakes;
 import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.ContactRepository;
 import com.festdescans.api.application.port.out.CustomerRepository;
+import com.festdescans.api.application.port.out.NotificationRecipientRepository;
 import com.festdescans.api.application.port.out.OrderRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.contact.ContactRequest;
+import com.festdescans.api.domain.notification.NotificationRecipient;
+import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
 import com.festdescans.api.domain.order.Customer;
 import com.festdescans.api.domain.order.Order;
 import com.festdescans.api.domain.order.OrderStatus;
@@ -35,12 +38,14 @@ public final class InMemoryDatabase {
     public final Map<String, Order> orders = new LinkedHashMap<>();
     public final Map<String, ContactRequest> contacts = new LinkedHashMap<>();
     public final Map<String, AdminUser> admins = new LinkedHashMap<>();
+    public final Map<String, NotificationRecipient> recipients = new LinkedHashMap<>();
 
     public final ProductRepository productRepository = new Products();
     public final CustomerRepository customerRepository = new Customers();
     public final OrderRepository orderRepository = new Orders();
     public final ContactRepository contactRepository = new Contacts();
     public final AdminUserRepository adminUserRepository = new Admins();
+    public final NotificationRecipientRepository recipientRepository = new Recipients();
 
     public void clear() {
         products.clear();
@@ -48,6 +53,7 @@ public final class InMemoryDatabase {
         orders.clear();
         contacts.clear();
         admins.clear();
+        recipients.clear();
     }
 
     private static <T> Page<T> page(Collection<T> rows, Predicate<T> filter, Comparator<T> order, PageRequest page) {
@@ -174,6 +180,36 @@ public final class InMemoryDatabase {
         @Override
         public boolean deleteById(String id) {
             return contacts.remove(id) != null;
+        }
+    }
+
+    private final class Recipients implements NotificationRecipientRepository {
+
+        @Override
+        public List<NotificationRecipient> findAll() {
+            return recipients.values().stream()
+                    .sorted(Comparator.comparing(NotificationRecipient::createdAt).thenComparing(NotificationRecipient::id))
+                    .toList();
+        }
+
+        @Override
+        public boolean existsByEmail(String email) {
+            return recipients.values().stream().anyMatch(r -> r.email().equals(email));
+        }
+
+        @Override
+        public NotificationRecipient save(NotificationRecipient recipient) {
+            if (recipients.values().stream().anyMatch(r -> r.email().equals(recipient.email())
+                    && !r.id().equals(recipient.id()))) {
+                throw new RecipientAlreadyExistsException(recipient.email()); // the unique index
+            }
+            recipients.put(recipient.id(), recipient);
+            return recipient;
+        }
+
+        @Override
+        public boolean deleteById(String id) {
+            return recipients.remove(id) != null;
         }
     }
 

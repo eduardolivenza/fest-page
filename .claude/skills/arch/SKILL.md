@@ -10,7 +10,7 @@ FestPage is the website of **Fest Descans**, a bed/mattress shop in Valls (Tarra
 ```
 apps/
   web/      Next.js (App Router) — public site, Catalan/Spanish        → festdescans.com
-  admin/    Next.js (App Router) — back office (products, orders, contacts) → admin.festdescans.com
+  admin/    Next.js (App Router) — back office (products, orders, contacts, notification emails) → admin.festdescans.com
   api/      Java + Spring Boot, hexagonal, Gradle — REST API used by web and admin → api.festdescans.com
             (Flyway migrations in apps/api/src/main/resources/db/migration)
 packages/
@@ -31,6 +31,7 @@ Versions: never assume them, see skill `toolchain-versions` (`pnpm check:version
 | API | Java 25, Spring Boot 4 (MVC, Security JWT resource server, Bean Validation), Argon2 (BouncyCastle); hexagonal: one package per layer in a single Gradle module, checked by ArchUnit |
 | Data | PostgreSQL, Spring Data JPA/Hibernate, Flyway (baselined on the former Prisma schema) |
 | Anti-spam | Cloudflare Turnstile on the contact form |
+| Email | Contact messages forwarded over SMTP (any provider, `spring.mail.*`) to the recipients listed in the admin |
 | Tests | api: JUnit 5 + AssertJ (MockMvc with in-memory ports; real PostgreSQL via embedded binaries); web/admin: Vitest + jsdom + Testing Library |
 | Delivery | GitHub Actions → ghcr.io images → GitOps tag bump → ArgoCD on single-node K3s, exposed via Cloudflare Tunnel |
 

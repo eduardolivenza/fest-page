@@ -6,9 +6,11 @@ import com.festdescans.api.application.fakes.DirectTransactionRunner;
 import com.festdescans.api.application.fakes.Fixtures;
 import com.festdescans.api.application.fakes.InMemoryDatabase;
 import com.festdescans.api.application.fakes.RecordingCaptchaVerifier;
+import com.festdescans.api.application.fakes.RecordingContactNotifier;
 import com.festdescans.api.application.fakes.SequentialIdGenerator;
 import com.festdescans.api.application.service.AdminAuthService;
 import com.festdescans.api.application.service.ContactService;
+import com.festdescans.api.application.service.NotificationRecipientService;
 import com.festdescans.api.application.service.OrderService;
 import com.festdescans.api.application.service.ProductService;
 import com.festdescans.api.domain.admin.AdminUser;
@@ -44,6 +46,8 @@ abstract class WebTestBase {
     @Autowired
     protected SequentialIdGenerator ids;
     @Autowired
+    protected RecordingContactNotifier notifier;
+    @Autowired
     protected AdminTokens tokens;
 
     @BeforeEach
@@ -51,6 +55,7 @@ abstract class WebTestBase {
         db.clear();
         captcha.reset();
         ids.reset();
+        notifier.reset();
     }
 
     protected String adminToken() {
@@ -108,9 +113,20 @@ abstract class WebTestBase {
         }
 
         @Bean
-        ContactService contactService(InMemoryDatabase db, RecordingCaptchaVerifier captcha, SequentialIdGenerator ids,
+        RecordingContactNotifier notifier() {
+            return new RecordingContactNotifier();
+        }
+
+        @Bean
+        ContactService contactService(InMemoryDatabase db, RecordingCaptchaVerifier captcha,
+                RecordingContactNotifier notifier, SequentialIdGenerator ids, Clock clock) {
+            return new ContactService(db.contactRepository, captcha, db.recipientRepository, notifier, ids, clock);
+        }
+
+        @Bean
+        NotificationRecipientService notificationRecipientService(InMemoryDatabase db, SequentialIdGenerator ids,
                 Clock clock) {
-            return new ContactService(db.contactRepository, captcha, ids, clock);
+            return new NotificationRecipientService(db.recipientRepository, ids, clock);
         }
 
         @Bean

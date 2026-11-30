@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.festdescans.api.adapter.out.password.Argon2PasswordHasher;
 import com.festdescans.api.application.fakes.Fixtures;
 import com.festdescans.api.domain.admin.AdminUser;
+import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.order.Order;
 import com.festdescans.api.domain.order.OrderItem;
 import com.festdescans.api.domain.order.OrderStatus;
@@ -135,6 +136,63 @@ class AdminApiTest extends WebTestBase {
         void returns404WhenDeletingAContactThatDoesNotExist() {
             assertThat(mvc.delete().uri("/api/admin/contacts/missing").header("Authorization", bearer()))
                     .hasStatus(404).bodyJson().isStrictlyEqualTo("{\"message\":\"Not found\"}");
+        }
+    }
+
+    @Nested
+    class NotificationRecipients {
+
+        private static final String URL = "/api/admin/notification-recipients";
+
+        private MvcTestResult add(String json) {
+            return mvc.post().uri(URL).header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
+                    .content(json).exchange();
+        }
+
+        @Test
+        void listsRecipientsOldestFirst() {
+            db.recipients.put("r2", new NotificationRecipient("r2", "b@festdescans.com", T0.plusSeconds(1)));
+            db.recipients.put("r1", new NotificationRecipient("r1", "a@festdescans.com", T0));
+
+            assertThat(mvc.get().uri(URL).header("Authorization", bearer())).hasStatusOk().bodyJson()
+                    .isStrictlyEqualTo("""
+                            [{"id":"r1","email":"a@festdescans.com","createdAt":"2026-11-01T10:00:00Z"},
+                             {"id":"r2","email":"b@festdescans.com","createdAt":"2026-11-01T10:00:01Z"}]""");
+        }
+
+        @Test
+        void addsANormalizedRecipient() {
+            assertThat(add("{\"email\":\"Botiga@FestDescans.com\"}")).hasStatus(201).bodyJson()
+                    .isLenientlyEqualTo("{\"id\":\"id-1\",\"email\":\"botiga@festdescans.com\"}");
+            assertThat(db.recipients.values()).extracting(NotificationRecipient::email)
+                    .containsExactly("botiga@festdescans.com");
+        }
+
+        @Test
+        void rejectsAnInvalidEmail() {
+            MvcTestResult res = add("{\"email\":\"not-an-email\"}");
+
+            assertThat(res).hasStatus(400).bodyJson().extractingPath("$.errors.fieldErrors").asMap()
+                    .containsOnlyKeys("email");
+            assertThat(add("{}")).hasStatus(400);
+            assertThat(db.recipients).isEmpty();
+        }
+
+        @Test
+        void rejectsADuplicateWith409() {
+            db.recipients.put("r1", new NotificationRecipient("r1", "botiga@festdescans.com", T0));
+
+            assertThat(add("{\"email\":\"BOTIGA@festdescans.com\"}")).hasStatus(409).bodyJson()
+                    .isStrictlyEqualTo("{\"message\":\"Este email ya está en la lista\"}");
+        }
+
+        @Test
+        void removesARecipient() {
+            db.recipients.put("r1", new NotificationRecipient("r1", "botiga@festdescans.com", T0));
+
+            assertThat(mvc.delete().uri(URL + "/r1").header("Authorization", bearer())).hasStatus(204);
+            assertThat(db.recipients).isEmpty();
+            assertThat(mvc.delete().uri(URL + "/r1").header("Authorization", bearer())).hasStatus(404);
         }
     }
 

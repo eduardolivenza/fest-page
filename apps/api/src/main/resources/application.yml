@@ -1,5 +1,6 @@
 # Environment variables (Helm chart, docker-compose, .env.example) override these defaults:
-#   SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD, JWT_SECRET, WEB_URL, ADMIN_URL, TURNSTILE_SECRET_KEY, PORT
+#   SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD, JWT_SECRET, WEB_URL, ADMIN_URL, TURNSTILE_SECRET_KEY, PORT,
+#   SPRING_MAIL_HOST / _PORT / _USERNAME / _PASSWORD / _SSL_ENABLED, MAIL_FROM
 spring:
   application:
     name: festpage-api
@@ -20,6 +21,19 @@ spring:
       connection-timeout: 5000 # ms
   jpa:
     open-in-view: false
+  # SMTP for forwarding contact messages (festpage.mail below). No SPRING_MAIL_HOST = no mail sender = nothing sent.
+  # Port 587 with STARTTLS by default; for implicit TLS (465) set SPRING_MAIL_SSL_ENABLED=true.
+  mail:
+    port: 587
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.starttls.enable]": true
+      # Never send the SMTP password unencrypted. Local dev against a plain SMTP catcher: MAIL_STARTTLS_REQUIRED=false.
+      "[mail.smtp.starttls.required]": ${MAIL_STARTTLS_REQUIRED:true}
+      # ms. Sending runs off the request thread, but don't keep threads waiting on a dead server.
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
   flyway:
     # Production already has the schema of V1 (created by Prisma): there Flyway only records a baseline at V1.
     # An empty database (dev, CI, tests) runs V1.
@@ -35,6 +49,10 @@ server:
 #   /health/liveness   process is alive, never checks the database (Kubernetes livenessProbe/startupProbe)
 #   /health/readiness  accepting traffic; DOWN while shutting down  (Kubernetes readinessProbe)
 management:
+  health:
+    # The mail starter adds an SMTP check to /health: an SMTP outage must not mark the api DOWN.
+    mail:
+      enabled: false
   endpoints:
     web:
       base-path: /
@@ -54,6 +72,9 @@ festpage:
     cors-origins: ${WEB_URL:http://localhost:3000},${ADMIN_URL:http://localhost:3002}
   turnstile:
     secret-key: ${TURNSTILE_SECRET_KEY:}
+  mail:
+    from: ${MAIL_FROM:}
+    admin-url: ${ADMIN_URL:http://localhost:3002}
 
 # Same URLs as the Node api: Swagger UI at /docs, OpenAPI JSON at /docs/json.
 springdoc:

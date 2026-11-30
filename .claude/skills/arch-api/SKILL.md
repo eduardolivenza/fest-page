@@ -17,7 +17,8 @@ com.festdescans.api
   adapter/out/persistence/ JPA entities + Spring Data repos implementing port/out, cuid ids, transactions
   adapter/out/turnstile/   CaptchaVerifier over the JDK HttpClient (plain Java)
   adapter/out/password/    PasswordVerifier: Argon2id PHC hashes with BouncyCastle (plain Java)
-  FestPageApplication, UseCaseConfiguration (wires services to adapters), TurnstileProperties
+  adapter/out/mail/        ContactNotifier: emails contact messages over SMTP (Spring JavaMailSender, async)
+  FestPageApplication, UseCaseConfiguration (wires services to adapters), TurnstileProperties, ContactMailProperties
 src/main/resources         application.yml, db/migration (Flyway)
 ```
 
@@ -34,6 +35,7 @@ src/main/resources         application.yml, db/migration (Flyway)
 | `/api/admin/products` | `product/AdminProductController` | `GET /`, `GET /{id}`, `POST /`, `PUT /{id}` (partial; `sizes` replaces all), `DELETE /{id}` |
 | `/api/admin/orders` | `order/AdminOrderController` | `GET /` (`?status=`), `PATCH /{id}/status` |
 | `/api/admin/contacts` | `contact/AdminContactController` | `GET /` (`?read=`), `PATCH /{id}/read`, `DELETE /{id}` |
+| `/api/admin/notification-recipients` | `notification/AdminNotificationRecipientController` | `GET /` (plain array, oldest first), `POST /` `{ email }` (lower-cased; 409 if listed), `DELETE /{id}` |
 | `/health`, `/health/liveness`, `/health/readiness` | Spring Boot Actuator (`management.*` in `application.yml`, base path `/`) | overall status incl. DB / liveness (startup + liveness probes, never the DB) / readiness (DOWN during shutdown). Only `health` is exposed. |
 | `/docs`, `/docs/json` | springdoc | Swagger UI / OpenAPI JSON (public) |
 
@@ -57,6 +59,12 @@ src/main/resources         application.yml, db/migration (Flyway)
 
 `TurnstileCaptchaVerifier`: enforced only when `TURNSTILE_SECRET_KEY` is set (SealedSecret `fest-descans-api-turnstile`, optional in the chart; startup logs a WARN when it is not). Fails closed on errors/timeouts (5s). Visitor IP from `CF-Connecting-IP` (behind the tunnel the remote address is cloudflared). The token is never stored. New public write endpoints should reuse the `CaptchaVerifier` port.
 
+## Contact forwarding by email
+
+`ContactService.submitContact` stores the message, then hands it with the addresses of the `NotificationRecipient` table (managed in the admin) to the `ContactNotifier` port. Forwarding never fails the request (the message is already in the back office): errors are logged with the message id only. `MailContactNotifier` sends on a virtual thread (the visitor doesn't wait for SMTP), From `MAIL_FROM` (default `SPRING_MAIL_USERNAME`), recipients in **Bcc**, **Reply-To the visitor**, plain-text UTF-8 body with a link to the admin.
+
+SMTP is Spring Boot's `spring.mail.*` (env `SPRING_MAIL_HOST`, `_PORT` (587), `_USERNAME`, `_PASSWORD`, `_SSL_ENABLED` for 465). Boot only creates the `JavaMailSender` when the host is set; without it (or without a sender address) startup logs a WARN and nothing is sent. STARTTLS is required unless `MAIL_STARTTLS_REQUIRED=false` (local SMTP catchers only); 10s SMTP timeouts. `management.health.mail.enabled: false`: an SMTP outage must not make `/health` DOWN. Tests: `MailContactNotifierTest` runs the real JavaMail client against a minimal SMTP server on a local port.
+
 ## CORS
 
 Origins from `WEB_URL` and `ADMIN_URL` (`festpage.web.cors-origins`, chart `cors.*`). A new frontend origin must be added there.
@@ -75,10 +83,10 @@ Origins from `WEB_URL` and `ADMIN_URL` (`festpage.web.cors-origins`, chart `cors
 
 | Package | What |
 |---|---|
-| `domain`, `application` | plain unit tests; services against the fakes in `application/fakes` (`InMemoryDatabase` implements every repository port, `RecordingCaptchaVerifier`, `SequentialIdGenerator`, `MutableClock`, `Fixtures`) |
+| `domain`, `application` | plain unit tests; services against the fakes in `application/fakes` (`InMemoryDatabase` implements every repository port, `RecordingCaptchaVerifier`, `RecordingContactNotifier`, `SequentialIdGenerator`, `MutableClock`, `Fixtures`) |
 | `adapter/in/web` | `@SpringBootTest` + `MockMvcTester` through the real services and the in-memory database, no DB (the old Fastify `inject` + fake Prisma tests): `PublicApiTest`, `AdminApiTest`, `SecurityTest` (incl. a token signed by the Node api) |
 | `adapter/out/persistence` | real **PostgreSQL 18** (zonky embedded binaries, no Docker; `EmbeddedPostgresDatabase`, one fresh DB per class): JPA adapters |
-| `adapter/out/password`, `adapter/out/turnstile` | Argon2 against a node-argon2 hash; Turnstile against a local `HttpServer` |
+| `adapter/out/password`, `adapter/out/turnstile`, `adapter/out/mail` | Argon2 against a node-argon2 hash; Turnstile against a local `HttpServer`; mail against a local fake SMTP server |
 | root | `ApplicationStartupTest` (starts through `main()` on a real port, every use case wired, refuses to start without `JWT_SECRET`), `FestPageApplicationTest` (end to end, health groups, endpoint exposure), `PrismaBaselineTest`, `HexagonalArchitectureTest` |
 
 Test-only Spring setups (`WebTestBase.App`, `PersistenceAdaptersTest.App`) are deliberately plain classes (no `@Configuration`), so the app's component scan never picks them up.

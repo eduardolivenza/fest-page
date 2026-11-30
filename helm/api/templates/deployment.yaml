@@ -67,6 +67,29 @@ spec:
                   name: {{ .Release.Name }}-turnstile
                   key: TURNSTILE_SECRET_KEY
                   optional: true
+            {{- if .Values.mail.host }}
+            # Contact form messages forwarded by email (recipients are managed in the admin). No host = not sent.
+            - name: SPRING_MAIL_HOST
+              value: {{ .Values.mail.host | quote }}
+            - name: SPRING_MAIL_PORT
+              value: {{ .Values.mail.port | quote }}
+            - name: SPRING_MAIL_SSL_ENABLED
+              value: {{ .Values.mail.sslEnabled | quote }}
+            - name: MAIL_FROM
+              value: {{ .Values.mail.from | quote }}
+            - name: SPRING_MAIL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-mail
+                  key: SPRING_MAIL_USERNAME
+                  optional: true
+            - name: SPRING_MAIL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-mail
+                  key: SPRING_MAIL_PASSWORD
+                  optional: true
+            {{- end }}
             - name: WEB_URL
               value: {{ .Values.cors.webUrl | quote }}
             - name: ADMIN_URL

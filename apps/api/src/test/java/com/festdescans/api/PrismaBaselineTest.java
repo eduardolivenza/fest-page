@@ -21,7 +21,8 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
  * The first start on production: a database created by Prisma (schema + data, no Flyway history).
- * The app must record a baseline at V1, change nothing, and serve the existing data.
+ * The app must record a baseline at V1 (never run V1 over it), apply only the later migrations, and serve the
+ * existing data.
  */
 @SpringBootTest(classes = FestPageApplication.class, properties = "festpage.web.jwt-secret=end-to-end-test-secret-0123456789abcdef")
 @AutoConfigureMockMvc
@@ -44,7 +45,7 @@ class PrismaBaselineTest {
     @Test
     void baselinesTheSchemaAndServesTheExistingData() {
         assertThat(jdbc.sql("select version || ' ' || type from flyway_schema_history").query(String.class).list())
-                .containsExactly("1 BASELINE");
+                .containsExactly("1 BASELINE", "2 SQL"); // add each new V<n> migration here
         assertThat(mvc.get().uri("/api/products/matalas")).hasStatusOk().bodyJson()
                 .isLenientlyEqualTo("{\"id\":\"cprod1\",\"name\":\"Matalàs\",\"price\":499.90}");
     }

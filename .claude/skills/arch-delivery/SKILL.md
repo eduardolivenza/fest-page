@@ -39,11 +39,13 @@ Cross-stage `COPY --from=` sources must be **absolute**. Test files, `vitest.con
 | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | api chart; password from Secret `fest-descans-api` key `password` |
 | `JWT_SECRET` (≥ 32 bytes or the api won't start) | api chart, from Secret `fest-descans-api` |
 | `TURNSTILE_SECRET_KEY` | optional Secret `fest-descans-api-turnstile` |
+| `SPRING_MAIL_HOST` / `_PORT` / `_SSL_ENABLED`, `MAIL_FROM` | `helm/api/values.yaml` `mail.*` (empty host = contact messages are not emailed) |
+| `SPRING_MAIL_USERNAME` / `_PASSWORD` | optional Secret `fest-descans-api-mail` (`templates/sealed-mail.yaml`), only read when `mail.host` is set |
 | `WEB_URL`, `ADMIN_URL` (CORS) | `helm/api/values.yaml` `cors.*` |
 
 ## Secrets
 
-Only **SealedSecrets** are committed, in `helm/api/templates/sealed-*.yaml` (`fest-descans-api`, `ghcr-credentials` used by all three apps, `fest-descans-api-turnstile`). Never ask Edu to paste a plaintext secret into the chat; give Edu the one-line `kubectl create secret … --dry-run=client -o yaml | kubeseal -o yaml` command (no trailing spaces after `\`, leading space to keep it out of bash history) and commit the sealed output Edu pastes back. `ghcr-credentials` uses a classic PAT with only `read:packages` and expires: an `ErrImagePull … 403` means it must be rotated. Details: homelab skill `homelab-secrets`.
+Only **SealedSecrets** are committed, in `helm/api/templates/sealed-*.yaml` (`fest-descans-api`, `ghcr-credentials` used by all three apps, `fest-descans-api-turnstile`, `fest-descans-api-mail` (SMTP login, optional)). Never ask Edu to paste a plaintext secret into the chat; give Edu the one-line `kubectl create secret … --dry-run=client -o yaml | kubeseal -o yaml` command (no trailing spaces after `\`, leading space to keep it out of bash history) and commit the sealed output Edu pastes back. `ghcr-credentials` uses a classic PAT with only `read:packages` and expires: an `ErrImagePull … 403` means it must be rotated. Details: homelab skill `homelab-secrets`.
 
 ## Edge (Cloudflare)
 
