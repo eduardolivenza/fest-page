@@ -78,7 +78,7 @@ class ContactServiceTest {
     @Test
     void stillStoresAndReturnsTheMessageWhenForwardingFails() {
         db.recipients.put("r1", new NotificationRecipient("r1", "botiga@festdescans.com", T0));
-        notifier.failWith(new IllegalStateException("SMTP down"));
+        notifier.failWith(new IllegalStateException("mail Worker down"));
 
         ContactRequest saved = service.submitContact(message, "tok", null);
 

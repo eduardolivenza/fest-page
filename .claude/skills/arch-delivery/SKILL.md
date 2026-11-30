@@ -39,17 +39,21 @@ Cross-stage `COPY --from=` sources must be **absolute**. Test files, `vitest.con
 | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | api chart; password from Secret `fest-descans-api` key `password` |
 | `JWT_SECRET` (≥ 32 bytes or the api won't start) | api chart, from Secret `fest-descans-api` |
 | `TURNSTILE_SECRET_KEY` | optional Secret `fest-descans-api-turnstile` |
-| `SPRING_MAIL_HOST` / `_PORT` / `_SSL_ENABLED`, `MAIL_FROM` | `helm/api/values.yaml` `mail.*` (empty host = contact messages are not emailed) |
-| `SPRING_MAIL_USERNAME` / `_PASSWORD` | optional Secret `fest-descans-api-mail` (`templates/sealed-mail.yaml`), only read when `mail.host` is set |
+| `MAIL_WORKER_URL` | `helm/api/values.yaml` `mailWorker.url` (`https://mailer.festdescans.com`) |
+| `MAIL_WORKER_TOKEN` | optional Secret `fest-descans-api-mail-worker` (`templates/sealed-mail-worker.yaml`); without it contact messages are not emailed |
 | `WEB_URL`, `ADMIN_URL` (CORS) | `helm/api/values.yaml` `cors.*` |
 
 ## Secrets
 
-Only **SealedSecrets** are committed, in `helm/api/templates/sealed-*.yaml` (`fest-descans-api`, `ghcr-credentials` used by all three apps, `fest-descans-api-turnstile`, `fest-descans-api-mail` (SMTP login, optional)). Never ask Edu to paste a plaintext secret into the chat; give Edu the one-line `kubectl create secret … --dry-run=client -o yaml | kubeseal -o yaml` command (no trailing spaces after `\`, leading space to keep it out of bash history) and commit the sealed output Edu pastes back. `ghcr-credentials` uses a classic PAT with only `read:packages` and expires: an `ErrImagePull … 403` means it must be rotated. Details: homelab skill `homelab-secrets`.
+Only **SealedSecrets** are committed, in `helm/api/templates/sealed-*.yaml` (`fest-descans-api`, `ghcr-credentials` used by all three apps, `fest-descans-api-turnstile`, `fest-descans-api-mail-worker` (token for the mail Worker, optional)). Never ask Edu to paste a plaintext secret into the chat; give Edu the one-line `kubectl create secret … --dry-run=client -o yaml | kubeseal -o yaml` command (no trailing spaces after `\`, leading space to keep it out of bash history) and commit the sealed output Edu pastes back. `ghcr-credentials` uses a classic PAT with only `read:packages` and expires: an `ErrImagePull … 403` means it must be rotated. Details: homelab skill `homelab-secrets`.
 
 ## Edge (Cloudflare)
 
 Tunnel routes in the homelab repo (`components/cloudflared/values.yaml`): `festdescans.com`→web:3000, `admin.`→admin:3002, `api.`→api:3001. Cloudflare provides TLS (Always HTTPS, min TLS 1.2, HSTS), Web Analytics and Turnstile. Traefik is disabled and the charts have no Ingress: cloudflared talks to the Services directly. A new hostname is a tunnel route in homelab, not an Ingress.
+
+## Mail Worker (`apps/mail-worker`)
+
+A Cloudflare Worker, **not** in the cluster and not deployed by CI: `pnpm --filter @festpage/mail-worker run deploy` (wrangler, logged in to the Cloudflare account). Hostname `mailer.festdescans.com` (custom domain, DNS record created by wrangler). PR checks only typecheck and test it. Its `API_TOKEN` secret (`wrangler secret put API_TOKEN`) must equal the api's `MAIL_WORKER_TOKEN`. Setup and rotation: `apps/mail-worker/README.md`.
 
 ## Renovate
 

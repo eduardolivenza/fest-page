@@ -1,0 +1,20 @@
+// Cloudflare Worker that emails contact form messages for the FestPage api (apps/api, MailWorkerContactNotifier).
+// Deployed by hand: `pnpm --filter @festpage/mail-worker run deploy` (see README.md). Not part of the K3s cluster.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "festpage-mail",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Only reachable on its own hostname (Cloudflare creates the DNS record on deploy), not on workers.dev.
+  "workers_dev": false,
+  "routes": [{ "pattern": "mailer.festdescans.com", "custom_domain": true }],
+  // Cloudflare Email Service. On the Workers Free plan it only delivers to verified destination addresses
+  // (Email Routing > Destination addresses): every email listed in the admin must be verified there.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["web@festdescans.com"] }],
+  "vars": {
+    // Must belong to festdescans.com, onboarded in Email Service; equal to allowed_sender_addresses above.
+    "MAIL_FROM": "web@festdescans.com",
+  },
+  // Secret (not here): API_TOKEN, shared with the api (`wrangler secret put API_TOKEN`).
+  "observability": { "enabled": true },
+}

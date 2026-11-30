@@ -5,7 +5,7 @@ import com.festdescans.api.domain.contact.ContactRequest;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Records every forwarded message; can be told to fail like an unreachable SMTP server. */
+/** Records every forwarded message; can be told to fail like an unreachable mail Worker. */
 public final class RecordingContactNotifier implements ContactNotifier {
 
     public record Sent(ContactRequest contact, List<String> recipients) {

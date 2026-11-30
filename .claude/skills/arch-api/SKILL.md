@@ -17,8 +17,8 @@ com.festdescans.api
   adapter/out/persistence/ JPA entities + Spring Data repos implementing port/out, cuid ids, transactions
   adapter/out/turnstile/   CaptchaVerifier over the JDK HttpClient (plain Java)
   adapter/out/password/    PasswordVerifier: Argon2id PHC hashes with BouncyCastle (plain Java)
-  adapter/out/mail/        ContactNotifier: emails contact messages over SMTP (Spring JavaMailSender, async)
-  FestPageApplication, UseCaseConfiguration (wires services to adapters), TurnstileProperties, ContactMailProperties
+  adapter/out/mailworker/  ContactNotifier: emails contact messages through apps/mail-worker (JDK HttpClient, async)
+  FestPageApplication, UseCaseConfiguration (wires services to adapters), TurnstileProperties, MailWorkerProperties
 src/main/resources         application.yml, db/migration (Flyway)
 ```
 
@@ -61,9 +61,9 @@ src/main/resources         application.yml, db/migration (Flyway)
 
 ## Contact forwarding by email
 
-`ContactService.submitContact` stores the message, then hands it with the addresses of the `NotificationRecipient` table (managed in the admin) to the `ContactNotifier` port. Forwarding never fails the request (the message is already in the back office): errors are logged with the message id only. `MailContactNotifier` sends on a virtual thread (the visitor doesn't wait for SMTP), From `MAIL_FROM` (default `SPRING_MAIL_USERNAME`), recipients in **Bcc**, **Reply-To the visitor**, plain-text UTF-8 body with a link to the admin.
+`ContactService.submitContact` stores the message, then hands it with the addresses of the `NotificationRecipient` table (managed in the admin) to the `ContactNotifier` port. Forwarding never fails the request (the message is already in the back office): errors are logged with the message id and the Worker's error codes only.
 
-SMTP is Spring Boot's `spring.mail.*` (env `SPRING_MAIL_HOST`, `_PORT` (587), `_USERNAME`, `_PASSWORD`, `_SSL_ENABLED` for 465). Boot only creates the `JavaMailSender` when the host is set; without it (or without a sender address) startup logs a WARN and nothing is sent. STARTTLS is required unless `MAIL_STARTTLS_REQUIRED=false` (local SMTP catchers only); 10s SMTP timeouts. `management.health.mail.enabled: false`: an SMTP outage must not make `/health` DOWN. Tests: `MailContactNotifierTest` runs the real JavaMail client against a minimal SMTP server on a local port.
+The cluster sends no mail itself (home IPs can't deliver email). `MailWorkerContactNotifier` POSTs `{ to, replyTo, subject, text }` with `Authorization: Bearer <MAIL_WORKER_TOKEN>` to `<MAIL_WORKER_URL>/send`, on a virtual thread (the visitor doesn't wait), 10s timeout. The Worker (`apps/mail-worker`, Cloudflare Email Service) sends one email per recipient, From `web@festdescans.com`, Reply-To the visitor; 200 = all sent, 502 = some failed (`failed: [{ to, code }]`, e.g. `E_RECIPIENT_NOT_ALLOWED`: not a verified destination address, the Workers Free plan only delivers to those). Without url + token (32+ chars) startup logs a WARN and nothing is emailed. Subject/body are built in the api (`MailWorkerContactNotifierTest`, local `HttpServer`).
 
 ## CORS
 
@@ -86,7 +86,7 @@ Origins from `WEB_URL` and `ADMIN_URL` (`festpage.web.cors-origins`, chart `cors
 | `domain`, `application` | plain unit tests; services against the fakes in `application/fakes` (`InMemoryDatabase` implements every repository port, `RecordingCaptchaVerifier`, `RecordingContactNotifier`, `SequentialIdGenerator`, `MutableClock`, `Fixtures`) |
 | `adapter/in/web` | `@SpringBootTest` + `MockMvcTester` through the real services and the in-memory database, no DB (the old Fastify `inject` + fake Prisma tests): `PublicApiTest`, `AdminApiTest`, `SecurityTest` (incl. a token signed by the Node api) |
 | `adapter/out/persistence` | real **PostgreSQL 18** (zonky embedded binaries, no Docker; `EmbeddedPostgresDatabase`, one fresh DB per class): JPA adapters |
-| `adapter/out/password`, `adapter/out/turnstile`, `adapter/out/mail` | Argon2 against a node-argon2 hash; Turnstile against a local `HttpServer`; mail against a local fake SMTP server |
+| `adapter/out/password`, `adapter/out/turnstile`, `adapter/out/mailworker` | Argon2 against a node-argon2 hash; Turnstile and the mail Worker against a local `HttpServer` |
 | root | `ApplicationStartupTest` (starts through `main()` on a real port, every use case wired, refuses to start without `JWT_SECRET`), `FestPageApplicationTest` (end to end, health groups, endpoint exposure), `PrismaBaselineTest`, `HexagonalArchitectureTest` |
 
 Test-only Spring setups (`WebTestBase.App`, `PersistenceAdaptersTest.App`) are deliberately plain classes (no `@Configuration`), so the app's component scan never picks them up.

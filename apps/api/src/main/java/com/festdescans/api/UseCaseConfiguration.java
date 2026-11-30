@@ -1,6 +1,6 @@
 package com.festdescans.api;
 
-import com.festdescans.api.adapter.out.mail.MailContactNotifier;
+import com.festdescans.api.adapter.out.mailworker.MailWorkerContactNotifier;
 import com.festdescans.api.adapter.out.password.Argon2PasswordHasher;
 import com.festdescans.api.adapter.out.turnstile.TurnstileCaptchaVerifier;
 import com.festdescans.api.application.port.out.AdminUserRepository;
@@ -23,16 +23,13 @@ import java.time.Clock;
 import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
-import org.springframework.mail.javamail.JavaMailSender;
 
 /** The application layer has no Spring annotations: its services and the plain-Java adapters are wired here. */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({TurnstileProperties.class, ContactMailProperties.class})
+@EnableConfigurationProperties({TurnstileProperties.class, MailWorkerProperties.class})
 class UseCaseConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(UseCaseConfiguration.class);
@@ -62,21 +59,16 @@ class UseCaseConfiguration {
         return new ProductService(products, ids, tx, clock);
     }
 
-    /**
-     * Spring Boot only creates a {@link JavaMailSender} when SPRING_MAIL_HOST is set: without it, messages are
-     * stored but not forwarded. Sending runs on virtual threads, off the visitor's request.
-     */
+    /** Without the mail Worker's url and token, messages are stored but not emailed. Sent on virtual threads. */
     @Bean
-    ContactNotifier contactNotifier(ObjectProvider<JavaMailSender> mailSender, ContactMailProperties mail,
-            Environment env) {
-        JavaMailSender sender = mailSender.getIfAvailable();
-        String from = mail.from().isEmpty() ? env.getProperty("spring.mail.username", "").strip() : mail.from();
-        if (sender == null || from.isEmpty()) {
-            log.warn("SPRING_MAIL_HOST and MAIL_FROM (or SPRING_MAIL_USERNAME) are not both set: "
-                    + "contact messages are NOT forwarded by email");
+    ContactNotifier contactNotifier(MailWorkerProperties mail) {
+        if (!mail.enabled()) {
+            log.warn("MAIL_WORKER_URL and MAIL_WORKER_TOKEN (32+ characters) are not both set: "
+                    + "contact messages are NOT emailed");
             return (contact, recipients) -> { };
         }
-        return new MailContactNotifier(sender, from, mail.adminUrl(), Executors.newVirtualThreadPerTaskExecutor());
+        return new MailWorkerContactNotifier(mail.url(), mail.token(), mail.adminUrl(), mail.timeout(),
+                Executors.newVirtualThreadPerTaskExecutor());
     }
 
     @Bean
