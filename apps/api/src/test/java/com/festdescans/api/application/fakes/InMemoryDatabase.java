@@ -226,9 +226,19 @@ public final class InMemoryDatabase {
         }
 
         @Override
-        public void updatePassword(String id, String passwordHash, java.time.Instant updatedAt) {
-            AdminUser a = admins.get(id);
-            admins.put(id, new AdminUser(a.id(), a.email(), passwordHash, a.name(), a.createdAt(), updatedAt));
+        public List<AdminUser> findAll() {
+            return admins.values().stream().sorted(Comparator.comparing(AdminUser::createdAt)).toList();
+        }
+
+        @Override
+        public AdminUser save(AdminUser user) {
+            admins.put(user.id(), user);
+            return user;
+        }
+
+        @Override
+        public boolean deleteById(String id) {
+            return admins.remove(id) != null;
         }
     }
 }

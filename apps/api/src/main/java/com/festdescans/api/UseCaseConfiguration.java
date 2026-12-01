@@ -2,6 +2,7 @@ package com.festdescans.api;
 
 import com.festdescans.api.adapter.out.mailworker.MailWorkerContactNotifier;
 import com.festdescans.api.adapter.out.password.Argon2PasswordHasher;
+import com.festdescans.api.adapter.out.password.RandomPasswordGenerator;
 import com.festdescans.api.adapter.out.filesystem.LocalImageStorage;
 import com.festdescans.api.adapter.out.turnstile.TurnstileCaptchaVerifier;
 import com.festdescans.api.application.port.out.AdminUserRepository;
@@ -18,6 +19,7 @@ import com.festdescans.api.application.port.out.PasswordHasher;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.application.port.out.TransactionRunner;
 import com.festdescans.api.application.service.AdminAuthService;
+import com.festdescans.api.application.service.AdminUserService;
 import com.festdescans.api.application.service.ContactService;
 import com.festdescans.api.application.service.NotificationRecipientService;
 import com.festdescans.api.application.service.OrderService;
@@ -115,5 +117,11 @@ class UseCaseConfiguration {
     @Bean
     AdminAuthService adminAuthService(AdminUserRepository admins, PasswordHasher passwords, Clock clock) {
         return new AdminAuthService(admins, passwords, clock);
+    }
+
+    @Bean
+    AdminUserService adminUserService(AdminUserRepository admins, PasswordHasher passwords, IdGenerator ids,
+            TransactionRunner tx, Clock clock) {
+        return new AdminUserService(admins, passwords, new RandomPasswordGenerator(), ids, tx, clock);
     }
 }

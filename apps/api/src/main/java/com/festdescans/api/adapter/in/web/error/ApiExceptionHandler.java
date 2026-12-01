@@ -1,7 +1,10 @@
 package com.festdescans.api.adapter.in.web.error;
 
 import com.festdescans.api.application.port.in.CaptchaFailedException;
+import com.festdescans.api.application.port.in.AdminRoleRequiredException;
 import com.festdescans.api.application.port.in.InvalidCredentialsException;
+import com.festdescans.api.application.port.in.NotOnYourselfException;
+import com.festdescans.api.domain.admin.EmailAlreadyUsedException;
 import com.festdescans.api.application.port.in.WrongPasswordException;
 import com.festdescans.api.application.port.out.ImageStorageException;
 import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
@@ -79,6 +82,25 @@ class ApiExceptionHandler {
     @ExceptionHandler(WrongPasswordException.class)
     ResponseEntity<ErrorResponse> wrongPassword(WrongPasswordException e) {
         return status(HttpStatus.BAD_REQUEST, "La contraseña actual no es correcta");
+    }
+
+    @ExceptionHandler(AdminRoleRequiredException.class)
+    ResponseEntity<ErrorResponse> adminRoleRequired(AdminRoleRequiredException e) {
+        return status(HttpStatus.FORBIDDEN, "Solo un administrador puede gestionar usuarios");
+    }
+
+    @ExceptionHandler(NotOnYourselfException.class)
+    ResponseEntity<ErrorResponse> notOnYourself(NotOnYourselfException e) {
+        return status(HttpStatus.BAD_REQUEST, switch (e.action()) {
+            case DELETE -> "No puedes eliminar tu propio usuario";
+            case CHANGE_ROLE -> "No puedes cambiar tu propio rol";
+            case RESET_PASSWORD -> "Para cambiar tu propia contraseña usa Mi cuenta";
+        });
+    }
+
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    ResponseEntity<ErrorResponse> emailTaken(EmailAlreadyUsedException e) {
+        return status(HttpStatus.CONFLICT, "Ya existe un usuario con este email");
     }
 
     @ExceptionHandler(CaptchaFailedException.class)

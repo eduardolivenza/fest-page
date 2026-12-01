@@ -54,6 +54,25 @@ class SecurityTest extends WebTestBase {
     }
 
     @Test
+    void rejectsTokensOfDeletedUsers() {
+        db.admins.remove("admin-1");
+
+        assertThat(mvc.get().uri("/api/admin/contacts").header("Authorization", "Bearer " + NODE_TOKEN))
+                .hasStatus(401);
+    }
+
+    @Test
+    void rejectsTokensIssuedBeforeThePasswordChanged() {
+        String before = bearer();
+        var admin = db.admins.get("admin-1");
+        db.admins.put("admin-1", admin.withPassword("new-hash", java.time.Instant.now().plusSeconds(5)));
+
+        assertThat(mvc.get().uri("/api/admin/contacts").header("Authorization", before)).hasStatus(401);
+        assertThat(mvc.get().uri("/api/admin/contacts").header("Authorization", "Bearer " + NODE_TOKEN))
+                .hasStatus(401);
+    }
+
+    @Test
     void rejectsExpiredTokens() {
         assertThat(mvc.get().uri("/api/admin/contacts").header("Authorization", "Bearer " + EXPIRED_NODE_TOKEN))
                 .hasStatus(401);
