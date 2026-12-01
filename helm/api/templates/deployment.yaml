@@ -26,6 +26,11 @@ spec:
   replicas: {{ .Values.replicas }}
   # Old ReplicaSets kept for `kubectl rollout undo` (default 10)
   revisionHistoryLimit: 3
+  # Stop the old pod before starting the new one. A rolling update ran two JVMs side by side: on the 3.2 GB HDD
+  # server that swapped the node into NotReady and the new api took 412 s to start (2026-12-01). Costs a few
+  # minutes without api (products don't load) per api deploy; the web and admin stay up.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Chart.Name }}
@@ -101,19 +106,25 @@ spec:
               path: /health/liveness
               port: {{ .Values.service.port }}
             periodSeconds: 10
-            # 10 minutes: the first start after a deploy took >3 min on the server (HDD + low free RAM).
-            failureThreshold: 60
+            # Probes time out after 10-15 s, not the default 1 s: while the server swaps to the HDD the api answers
+            # slowly, and 1 s failures counted against the budget (2026-12-01).
+            timeoutSeconds: 10
+            # 15 minutes: a deploy start took 7 minutes (412 s) while the node was swapping (2026-12-01).
+            failureThreshold: 90
           readinessProbe:
             httpGet:
               path: /health/readiness
               port: {{ .Values.service.port }}
             periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /health/liveness
               port: {{ .Values.service.port }}
             periodSeconds: 30
-            failureThreshold: 3
+            timeoutSeconds: 15
+            failureThreshold: 10
           volumeMounts:
             - name: media
               mountPath: /data/media
