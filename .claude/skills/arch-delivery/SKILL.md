@@ -19,7 +19,7 @@ Claude cannot push to main or touch the cluster: work on a branch, push it, give
 
 ## PR checks (`.github/workflows/pr-checks.yml`): the merge gate
 
-- **Checks**: version pins (`scripts/check-versions.mjs`), `pnpm install --frozen-lockfile`, typecheck, all tests, build web/admin, and the api's `./gradlew build` (JDK 25; includes the embedded-PostgreSQL tests).
+- **Checks**: version pins (`scripts/check-versions.mjs`), `pnpm install --frozen-lockfile`, typecheck, all tests, build web/admin, the **Phone layout** check (`pnpm e2e`: Playwright in the runner's Chrome at 360 px, API mocked; report uploaded as an artifact on failure; see `arch-mobile`), and the api's `./gradlew build` (JDK 25; includes the embedded-PostgreSQL tests).
 - **Checks** also runs `helm lint` + `helm template` on every chart in `helm/`.
 - **Image (api|web|admin)**: Docker build without push. The api job also starts the production Postgres image with the chart's init script and settings (app user not a superuser), starts the server (it applies the migrations on startup) with a 512m memory cap, calls `/health/readiness`, `/health` (includes the DB), `/api/products` and checks an admin route answers 401 without a token.
 - They run on every PR without path filters, so the required checks always report. Intended ruleset on `main` (configured in GitHub settings, not in the repo): PR required, these checks required, branch up to date, GitHub Actions in the bypass list (for the tag-bump commits).

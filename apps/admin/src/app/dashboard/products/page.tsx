@@ -43,14 +43,14 @@ export default function ProductsPage() {
         </Link>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xs">
+      <div className="mt-6 overflow-x-auto rounded-2xl border border-gray-100 bg-white shadow-xs">
         <table className="w-full text-sm">
           <thead className="border-b border-gray-100 bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
             <tr>
               <th className="px-4 py-3">Nombre</th>
-              <th className="px-4 py-3">Categoría</th>
+              <th className="hidden px-4 py-3 sm:table-cell">Categoría</th>
               <th className="px-4 py-3">Precio</th>
-              <th className="px-4 py-3">Destacado</th>
+              <th className="hidden px-4 py-3 sm:table-cell">Destacado</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
@@ -60,11 +60,11 @@ export default function ProductsPage() {
             ) : result.data.map((p) => (
               <tr key={p.id} className="hover:bg-gray-50">
                 <td className="px-4 py-3 font-medium text-brand-blue-900">{p.name}</td>
-                <td className="px-4 py-3"><Badge variant="blue">{CATEGORY_LABELS[p.category]}</Badge></td>
-                <td className="px-4 py-3">{p.price.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</td>
-                <td className="px-4 py-3">{p.featured ? <Badge variant="green">Sí</Badge> : <Badge variant="gray">No</Badge>}</td>
+                <td className="hidden px-4 py-3 sm:table-cell"><Badge variant="blue">{CATEGORY_LABELS[p.category]}</Badge></td>
+                <td className="whitespace-nowrap px-4 py-3">{p.price.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</td>
+                <td className="hidden px-4 py-3 sm:table-cell">{p.featured ? <Badge variant="green">Sí</Badge> : <Badge variant="gray">No</Badge>}</td>
                 <td className="px-4 py-3">
-                  <div className="flex gap-2">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:gap-2">
                     <Link href={`/dashboard/products/${p.id}/edit`} className="text-brand-blue-600 hover:underline">Editar</Link>
                     <button
                       onClick={() => handleDelete(p.id)}

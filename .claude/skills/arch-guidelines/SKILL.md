@@ -43,11 +43,12 @@ Don't add a new app, database, cache, queue or external SaaS without discussing 
 - Public site: every text through `useT()`. Admin: Spanish text inline.
 - Use `@festpage/ui` components and brand tokens; no new CSS framework or component library.
 - Destructive admin actions: confirmation + disabled state while running.
+- Every page works on a phone (360 px): mobile-first classes, nothing off-screen or cut off, every action reachable. New page → add it to the phone-layout check (`arch-mobile`).
 
 ## Tests and CI
 
-- Every PR passes the PR checks; a change in behaviour comes with a test (API: JUnit service test with the in-memory fakes + a `MockMvcTester` test in `adapter/in/web`, and a persistence test on the embedded PostgreSQL for new queries/migrations; frontend: Testing Library). Bug fix → regression test.
-- Run locally before pushing: `pnpm check:versions && pnpm typecheck && pnpm -r --if-present run test && pnpm --filter "./apps/*" run build && pnpm api:build`.
+- Every PR passes the PR checks; a change in behaviour comes with a test (API: JUnit service test with the in-memory fakes + a `MockMvcTester` test in `adapter/in/web`, and a persistence test on the embedded PostgreSQL for new queries/migrations; frontend: Testing Library, plus the Playwright phone-layout check in `e2e/` for new pages). Bug fix → regression test.
+- Run locally before pushing: `pnpm check:versions && pnpm typecheck && pnpm -r --if-present run test && pnpm --filter "./apps/*" run build && pnpm e2e && pnpm api:build`.
 - Docker/Dockerfile/chart changes are only verified by the `Image (*)` jobs: read their logs.
 - Never weaken a check (skip tests, relax `allowBuilds`/`minimumReleaseAge`, `--no-frozen-lockfile` in CI) silently. If it's necessary, say so explicitly and leave a dated comment to undo it.
 

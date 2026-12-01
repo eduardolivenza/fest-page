@@ -97,7 +97,7 @@ export default function AccountPage() {
       <h1 className="font-display text-3xl font-bold text-brand-blue-900">Mi cuenta</h1>
 
       {me && (
-        <form onSubmit={handleProfile} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-6 shadow-xs">
+        <form onSubmit={handleProfile} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6">
           <h2 className="text-sm font-medium text-gray-700">
             Mis datos <span className="font-normal text-gray-400">· {me.role === 'ADMIN' ? 'Administrador' : 'Usuario'}</span>
           </h2>
@@ -124,7 +124,7 @@ export default function AccountPage() {
         </form>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-6 shadow-xs">
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6">
         <h2 className="text-sm font-medium text-gray-700">Cambiar contraseña</h2>
 
         <div>
