@@ -53,9 +53,10 @@ postgresql:
     repository: docker.io/library/postgres
     # Same major as the data on the PVC: a new major needs dump/restore (or pg_upgrade), never just a bump
     # (Renovate doesn't propose majors, see renovate.json).
-    # "<version>@<digest>" in ONE value: Renovate's helm-values manager rewrites the whole tag, updating both
-    # together (it ignores a separate digest key, which left production on an old image while the tag said 18.7).
-    tag: "18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
+    # Plain tag, no digest: Docker rebuilds a tag every few weeks (OS fixes, same Postgres version); a pinned
+    # digest would turn each rebuild into a Renovate PR and a database restart (and the old separate digest key
+    # was ignored by Renovate, leaving an outdated image). The node keeps the image it pulled (IfNotPresent).
+    tag: "18.7"
   auth:
     database: fest-descans
     username: fest-descans

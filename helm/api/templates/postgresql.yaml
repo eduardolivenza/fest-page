@@ -83,9 +83,6 @@ spec:
           type: RuntimeDefault
       containers:
         - name: postgresql
-          {{- if not (contains "@sha256:" $pg.image.tag) }}
-          {{- fail "postgresql.image.tag must pin a digest: \"<version>@sha256:<digest>\"" }}
-          {{- end }}
           image: "{{ $pg.image.repository }}:{{ $pg.image.tag }}"
           imagePullPolicy: IfNotPresent
           args:
