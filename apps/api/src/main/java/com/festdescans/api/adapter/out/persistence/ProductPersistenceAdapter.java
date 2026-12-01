@@ -3,6 +3,7 @@ package com.festdescans.api.adapter.out.persistence;
 import com.festdescans.api.adapter.out.persistence.entity.ProductEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductImageEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductSizeEntity;
+import com.festdescans.api.adapter.out.persistence.entity.ProductTranslationValue;
 import com.festdescans.api.adapter.out.persistence.jpa.OrderItemJpaRepository;
 import com.festdescans.api.adapter.out.persistence.jpa.ProductJpaRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
@@ -11,6 +12,7 @@ import com.festdescans.api.domain.product.ProductFilter;
 import com.festdescans.api.domain.product.ProductImage;
 import com.festdescans.api.domain.product.ProductInUseException;
 import com.festdescans.api.domain.product.ProductSize;
+import com.festdescans.api.domain.product.ProductTranslation;
 import com.festdescans.api.domain.shared.Page;
 import com.festdescans.api.domain.shared.PageRequest;
 import jakarta.persistence.EntityManager;
@@ -104,6 +106,7 @@ class ProductPersistenceAdapter implements ProductRepository {
         entity.setUpdatedAt(EntityMapper.utc(product.updatedAt()));
         syncImages(entity, product.images());
         syncSizes(entity, product.sizes());
+        syncTranslations(entity, product.translations());
         if (isNew) {
             em.persist(entity);
         }
@@ -148,6 +151,18 @@ class ProductPersistenceAdapter implements ProductRepository {
             e.setAlt(image.alt());
             e.setPosition(image.position());
         }
+    }
+
+    /** Only touches the rows that changed (the map key is part of the primary key). */
+    private static void syncTranslations(ProductEntity entity, Map<String, ProductTranslation> translations) {
+        Map<String, ProductTranslationValue> rows = entity.getTranslations();
+        rows.keySet().removeIf(locale -> !translations.containsKey(locale));
+        translations.forEach((locale, t) -> {
+            ProductTranslationValue value = new ProductTranslationValue(t.name(), t.description());
+            if (!value.equals(rows.get(locale))) {
+                rows.put(locale, value);
+            }
+        });
     }
 
     private static void syncSizes(ProductEntity entity, List<ProductSize> sizes) {

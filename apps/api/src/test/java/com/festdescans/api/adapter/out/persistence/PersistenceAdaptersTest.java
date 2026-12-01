@@ -1,5 +1,7 @@
 package com.festdescans.api.adapter.out.persistence;
 
+import java.util.Map;
+import com.festdescans.api.domain.product.ProductTranslation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -118,6 +120,36 @@ class PersistenceAdaptersTest {
         assertThat(updated.sizes()).extracting(ProductSize::id).containsExactly("s9");
         assertThat(jdbc.sql("select count(*) from \"ProductSize\"").query(Integer.class).single()).isEqualTo(1);
         assertThat(products.findById("p1").orElseThrow().updatedAt()).isEqualTo(T0.plusSeconds(5));
+    }
+
+    private static Product withTranslations(Product p, Map<String, ProductTranslation> translations) {
+        return new Product(p.id(), p.name(), p.slug(), p.description(), p.price(), p.category(), p.featured(),
+                p.images(), p.sizes(), p.createdAt(), p.updatedAt(), translations);
+    }
+
+    @Test
+    void storesUpdatesAndDeletesTranslations() {
+        Product p = products.save(withTranslations(product("p1", ProductCategory.BED, false, T0, List.of()),
+                Map.of("ca", new ProductTranslation("Llit", "Descripció"))));
+
+        assertThat(products.findById("p1").orElseThrow().translations())
+                .containsExactly(Map.entry("ca", new ProductTranslation("Llit", "Descripció")));
+        assertThat(jdbc.sql("select \"locale\" || ':' || \"name\" from \"ProductTranslation\"").query(String.class)
+                .list()).containsExactly("ca:Llit");
+
+        products.save(withTranslations(p, Map.of("ca", new ProductTranslation(null, "Només descripció"))));
+        assertThat(products.findById("p1").orElseThrow().translations().get("ca"))
+                .isEqualTo(new ProductTranslation(null, "Només descripció"));
+        assertThat(products.findCatalogPage(ProductFilter.none(), new PageRequest(1, 10)).data().getFirst()
+                .translations()).containsKey("ca");
+
+        products.save(withTranslations(p, Map.of()));
+        assertThat(products.findById("p1").orElseThrow().translations()).isEmpty();
+        assertThat(jdbc.sql("select count(*) from \"ProductTranslation\"").query(Integer.class).single()).isZero();
+
+        products.save(withTranslations(p, Map.of("ca", new ProductTranslation("Llit", null))));
+        products.deleteById("p1");
+        assertThat(jdbc.sql("select count(*) from \"ProductTranslation\"").query(Integer.class).single()).isZero();
     }
 
     @Test

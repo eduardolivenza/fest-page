@@ -9,12 +9,18 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
 /**
  * A catalogue product. Images come ordered by position and sizes by width then length.
+ * {@code name} and {@code description} are the base text, in Spanish ({@link #BASE_LOCALE}: the language the
+ * catalogue was written in); {@code translations} holds the other languages by locale (Catalan for now), and the
+ * site falls back to the base text where a translation is missing.
  * The canonical constructor only normalises: it accepts any row already in the database.
  * Business rules apply when a product is created or changed.
  */
@@ -29,7 +35,13 @@ public record Product(
         List<ProductImage> images,
         List<ProductSize> sizes,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Map<String, ProductTranslation> translations) {
+
+    /** Language of {@code name} and {@code description}. */
+    public static final String BASE_LOCALE = "es";
+    /** Languages a product can be translated to (the public site's other languages). */
+    public static final Set<String> TRANSLATION_LOCALES = Set.of("ca");
 
     /** Pictures per product (the back office uploads them one by one). */
     public static final int MAX_IMAGES = 10;
@@ -45,13 +57,21 @@ public record Product(
                 : sizes.stream()
                         .sorted(Comparator.comparingInt(ProductSize::width).thenComparingInt(ProductSize::length))
                         .toList();
+        translations = translations == null ? Map.of() : Map.copyOf(translations);
+    }
+
+    /** Without translations. */
+    public Product(String id, String name, String slug, String description, BigDecimal price,
+            ProductCategory category, boolean featured, List<ProductImage> images, List<ProductSize> sizes,
+            Instant createdAt, Instant updatedAt) {
+        this(id, name, slug, description, price, category, featured, images, sizes, createdAt, updatedAt, Map.of());
     }
 
     public static Product create(ProductDraft draft, String id, Supplier<String> ids, Instant now) {
         List<ProductSize> sizes = toSizes(draft.sizes(), id, ids);
         return new Product(id, requireName(draft.name()), requireSlug(draft.slug()), draft.description(),
                 Money.requirePositivePrice(draft.price()), Objects.requireNonNull(draft.category(), "category"),
-                draft.featured(), List.of(), sizes, now, now);
+                draft.featured(), List.of(), sizes, now, now, toTranslations(draft.translations()));
     }
 
     public Product update(ProductChanges changes, Supplier<String> ids, Instant now) {
@@ -66,7 +86,8 @@ public record Product(
                 images,
                 changes.sizes() != null ? toSizes(changes.sizes(), id, ids) : sizes,
                 createdAt,
-                now);
+                now,
+                changes.translations() != null ? toTranslations(changes.translations()) : translations);
     }
 
     /** @throws TooManyImagesException if the product already has {@link #MAX_IMAGES} images */
@@ -117,7 +138,8 @@ public record Product(
     }
 
     private Product withImages(List<ProductImage> newImages, Instant now) {
-        return new Product(id, name, slug, description, price, category, featured, newImages, sizes, createdAt, now);
+        return new Product(id, name, slug, description, price, category, featured, newImages, sizes, createdAt, now,
+                translations);
     }
 
     private static String normaliseAlt(String alt) {
@@ -135,7 +157,38 @@ public record Product(
     public Product withFirstImageOnly() {
         return images.size() <= 1 ? this
                 : new Product(id, name, slug, description, price, category, featured, images.subList(0, 1), sizes,
-                        createdAt, updatedAt);
+                        createdAt, updatedAt, translations);
+    }
+
+    /**
+     * Keeps only the supported languages' non-blank texts; a translation with neither name nor description is
+     * dropped.
+     *
+     * @throws InvalidDataException for an unsupported language or an invalid name
+     */
+    private static Map<String, ProductTranslation> toTranslations(Map<String, ProductTranslation> translations) {
+        if (translations == null) {
+            return Map.of();
+        }
+        Map<String, ProductTranslation> result = new TreeMap<>();
+        translations.forEach((locale, translation) -> {
+            if (!TRANSLATION_LOCALES.contains(locale)) {
+                throw new InvalidDataException("unsupported translation language: " + locale);
+            }
+            if (translation == null) {
+                return;
+            }
+            String name = blankToNull(translation.name());
+            String description = blankToNull(translation.description());
+            if (name != null || description != null) {
+                result.put(locale, new ProductTranslation(name == null ? null : requireName(name), description));
+            }
+        });
+        return result;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private static List<ProductSize> toSizes(List<NewProductSize> sizes, String productId, Supplier<String> ids) {

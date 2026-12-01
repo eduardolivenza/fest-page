@@ -1,5 +1,8 @@
 package com.festdescans.api.adapter.in.web;
 
+import java.util.Map;
+import com.festdescans.api.domain.product.ProductTranslation;
+import com.festdescans.api.domain.product.Product;
 import static com.festdescans.api.application.fakes.Fixtures.T0;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -76,6 +79,22 @@ class PublicApiTest extends WebTestBase {
             assertThat(mvc.get().uri("/api/products/matalas")).hasStatusOk().bodyJson()
                     .extractingPath("$.images[*].id").asArray().containsExactly("img-1", "img-2");
             assertThat(mvc.get().uri("/api/products/p1")).hasStatusOk();
+        }
+
+        @Test
+        void includesTheTranslationsInTheCatalogueAndTheDetail() {
+            Product p = Fixtures.product("p1", "colchon", "499.90");
+            db.products.put("p1", new Product(p.id(), p.name(), p.slug(), p.description(), p.price(), p.category(),
+                    p.featured(), p.images(), p.sizes(), p.createdAt(), p.updatedAt(),
+                    Map.of("ca", new ProductTranslation("Matalàs", "Ferm"))));
+            db.products.put("p2", Fixtures.product("p2", "almohada", "49.90"));
+
+            assertThat(mvc.get().uri("/api/products/colchon")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
+                    {"name":"Product p1","translations":{"ca":{"name":"Matalàs","description":"Ferm"}}}""");
+            assertThat(mvc.get().uri("/api/products/almohada")).bodyJson().extractingPath("$.translations")
+                    .isEqualTo(Map.of());
+            assertThat(mvc.get().uri("/api/products")).bodyJson().extractingPath("$.data[*].translations.ca.name")
+                    .asArray().containsExactly("Matalàs");
         }
 
         @Test

@@ -29,6 +29,10 @@ messages.ca / messages.es
 
 Adding a new string: add it to **both** `ca` and `es` objects in `messages.ts`. The `Messages` type is the Catalan shape, so missing Spanish keys are not always a type error: the test `apps/web/test/messages.test.ts` checks that both languages have exactly the same keys and no empty strings. Run `pnpm --filter @festpage/web test`.
 
+## Product content (names and descriptions)
+
+Product text comes from the API, not from `messages.ts`. `Product.name`/`description` are the **Spanish** base text (the catalogue was written in Spanish); `Product.translations` holds other languages by locale (`{ ca: { name, description } }`, table `ProductTranslation`, edited in the admin as "Nombre/Descripción (catalán)"). `apps/web/src/lib/localizeProduct.ts` picks the visitor's language field by field and falls back to Spanish; use it wherever product text is rendered (`ProductCard` in home and catalogue, `ProductDetail`). Supported translation locales: `Product.TRANSLATION_LOCALES` in the api (adding one: that set, the `translations` type in `packages/types`, the admin form fields; no schema change).
+
 ## Context + hook
 
 ```

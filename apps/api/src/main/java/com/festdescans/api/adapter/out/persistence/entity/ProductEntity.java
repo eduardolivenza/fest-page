@@ -2,17 +2,23 @@ package com.festdescans.api.adapter.out.persistence.entity;
 
 import com.festdescans.api.domain.product.ProductCategory;
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -43,6 +49,12 @@ public class ProductEntity {
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("width ASC, length ASC")
     private List<ProductSizeEntity> sizes = new ArrayList<>();
+
+    /** Table "ProductTranslation", keyed by locale. */
+    @ElementCollection
+    @CollectionTable(name = "ProductTranslation", joinColumns = @JoinColumn(name = "productId"))
+    @MapKeyColumn(name = "locale")
+    private Map<String, ProductTranslationValue> translations = new HashMap<>();
 
     protected ProductEntity() {
     }
@@ -125,5 +137,9 @@ public class ProductEntity {
 
     public List<ProductSizeEntity> getSizes() {
         return sizes;
+    }
+
+    public Map<String, ProductTranslationValue> getTranslations() {
+        return translations;
     }
 }

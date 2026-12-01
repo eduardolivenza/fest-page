@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ProductCard } from '@festpage/ui';
 import type { Product } from '@festpage/types';
 import { useT } from '@/i18n';
+import { localizeProduct } from '@/lib/localizeProduct';
 import { fetchFeaturedProducts } from '@/lib/api';
 
 export function HomeContent() {
@@ -14,7 +15,7 @@ export function HomeContent() {
   useEffect(() => {
     fetchFeaturedProducts().then(setFeatured).catch(() => {});
   }, []);
-  const { t } = useT();
+  const { t, locale } = useT();
   const h = t.home;
 
   const categories = [
@@ -121,7 +122,7 @@ export function HomeContent() {
             </div>
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((product) => (
-                <ProductCard key={product.id} product={product} href={`/products/${product.slug}`} />
+                <ProductCard key={product.id} product={localizeProduct(product, locale)} href={`/products/${product.slug}`} />
               ))}
             </div>
           </div>

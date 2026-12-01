@@ -19,10 +19,18 @@ export interface ProductSize {
   productId: string;
 }
 
+/** A product's text in another language; null fields fall back to the Spanish base text. */
+export interface ProductTranslation {
+  name: string | null;
+  description: string | null;
+}
+
 export interface Product {
   id: string;
+  /** Base text, in Spanish. */
   name: string;
   slug: string;
+  /** Base text, in Spanish. */
   description: string | null;
   price: number;
   category: ProductCategory;
@@ -31,6 +39,8 @@ export interface Product {
   featured: boolean;
   createdAt: Date;
   updatedAt: Date;
+  /** Other languages by locale (Catalan for now). Optional: an older API may not send it. */
+  translations?: Partial<Record<'ca', ProductTranslation>>;
 }
 
 export interface Customer {

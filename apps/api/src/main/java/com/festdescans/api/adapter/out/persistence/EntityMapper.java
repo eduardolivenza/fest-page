@@ -1,5 +1,8 @@
 package com.festdescans.api.adapter.out.persistence;
 
+import com.festdescans.api.domain.product.ProductTranslation;
+import java.util.Map;
+import java.util.stream.Collectors;
 import com.festdescans.api.adapter.out.persistence.entity.AdminUserEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ContactRequestEntity;
 import com.festdescans.api.adapter.out.persistence.entity.CustomerEntity;
@@ -59,7 +62,9 @@ final class EntityMapper {
                         .map(s -> new ProductSize(s.getId(), s.getWidth(), s.getLength(), s.getPrice(), e.getId()))
                         .toList(),
                 instant(e.getCreatedAt()),
-                instant(e.getUpdatedAt()));
+                instant(e.getUpdatedAt()),
+                e.getTranslations().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                        t -> new ProductTranslation(t.getValue().getName(), t.getValue().getDescription()))));
     }
 
     static Customer customer(CustomerEntity e) {
