@@ -26,6 +26,11 @@ spec:
   replicas: {{ .Values.replicas }}
   # Old ReplicaSets kept for `kubectl rollout undo` (default 10)
   revisionHistoryLimit: 3
+  # Stop the old pod before starting the new one. A rolling update ran two JVMs side by side: on the 3.2 GB HDD
+  # server that swapped the node into NotReady and the new api took 412 s to start (2026-12-01). Costs a few
+  # minutes without api (products don't load) per api deploy; the web and admin stay up.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Chart.Name }}
