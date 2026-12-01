@@ -10,7 +10,7 @@ FestPage is the website of **Fest Descans**, a bed/mattress shop in Valls (Tarra
 ```
 apps/
   web/      Next.js (App Router) — public site, Catalan/Spanish        → festdescans.com
-  admin/    Next.js (App Router) — back office (products, orders, contacts, notification emails) → admin.festdescans.com
+  admin/    Next.js (App Router) — back office (products, contacts, notification emails, users) → admin.festdescans.com
   api/      Java + Spring Boot, hexagonal, Gradle — REST API used by web and admin → api.festdescans.com
   mail-worker/ Cloudflare Worker (not in K3s) — emails contact messages for the api → mailer.festdescans.com
             (Flyway migrations in apps/api/src/main/resources/db/migration)

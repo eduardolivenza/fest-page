@@ -1,7 +1,5 @@
 export type ProductCategory = 'BED' | 'MATTRESS' | 'PILLOW' | 'ACCESSORY';
 
-export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'DELIVERED' | 'CANCELLED';
-
 export interface ProductImage {
   id: string;
   url: string;
@@ -41,33 +39,6 @@ export interface Product {
   updatedAt: Date;
   /** Other languages by locale (Catalan for now). Optional: an older API may not send it. */
   translations?: Partial<Record<'ca', ProductTranslation>>;
-}
-
-export interface Customer {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  createdAt: Date;
-}
-
-export interface OrderItem {
-  id: string;
-  productId: string;
-  product: Pick<Product, 'id' | 'name' | 'price'>;
-  quantity: number;
-  unitPrice: number;
-}
-
-export interface Order {
-  id: string;
-  customer: Customer;
-  items: OrderItem[];
-  status: OrderStatus;
-  totalAmount: number;
-  notes: string | null;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 export interface ContactRequest {
@@ -136,12 +107,4 @@ export interface CreateContactRequest {
   email: string;
   phone?: string;
   message: string;
-}
-
-export interface CreateOrderRequest {
-  customerName: string;
-  customerEmail: string;
-  customerPhone?: string;
-  items: Array<{ productId: string; quantity: number }>;
-  notes?: string;
 }

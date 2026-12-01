@@ -4,13 +4,11 @@ import com.festdescans.api.adapter.out.persistence.entity.ProductEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductImageEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductSizeEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductTranslationValue;
-import com.festdescans.api.adapter.out.persistence.jpa.OrderItemJpaRepository;
 import com.festdescans.api.adapter.out.persistence.jpa.ProductJpaRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductFilter;
 import com.festdescans.api.domain.product.ProductImage;
-import com.festdescans.api.domain.product.ProductInUseException;
 import com.festdescans.api.domain.product.ProductSize;
 import com.festdescans.api.domain.product.ProductTranslation;
 import com.festdescans.api.domain.shared.Page;
@@ -18,13 +16,11 @@ import com.festdescans.api.domain.shared.PageRequest;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
@@ -38,12 +34,10 @@ class ProductPersistenceAdapter implements ProductRepository {
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"));
 
     private final ProductJpaRepository products;
-    private final OrderItemJpaRepository orderItems;
     private final EntityManager em;
 
-    ProductPersistenceAdapter(ProductJpaRepository products, OrderItemJpaRepository orderItems, EntityManager em) {
+    ProductPersistenceAdapter(ProductJpaRepository products, EntityManager em) {
         this.products = products;
-        this.orderItems = orderItems;
         this.em = em;
     }
 
@@ -84,11 +78,6 @@ class ProductPersistenceAdapter implements ProductRepository {
     }
 
     @Override
-    public List<Product> findAllById(Collection<String> ids) {
-        return products.findAllById(ids).stream().map(EntityMapper::product).toList();
-    }
-
-    @Override
     @Transactional
     public Product save(Product product) {
         ProductEntity entity = products.findById(product.id()).orElse(null);
@@ -121,16 +110,7 @@ class ProductPersistenceAdapter implements ProductRepository {
         if (entity.isEmpty()) {
             return false;
         }
-        // Order items keep a foreign key to the product (ON DELETE RESTRICT).
-        if (orderItems.existsByProduct_Id(id)) {
-            throw new ProductInUseException(id);
-        }
-        try {
-            products.delete(entity.get());
-            products.flush();
-        } catch (DataIntegrityViolationException e) {
-            throw new ProductInUseException(id);
-        }
+        products.delete(entity.get());
         return true;
     }
 

@@ -8,9 +8,9 @@ import com.festdescans.api.application.port.in.AuthenticateAdminUseCase;
 import com.festdescans.api.application.port.in.BrowseProductsUseCase;
 import com.festdescans.api.application.port.in.ManageContactsUseCase;
 import com.festdescans.api.application.port.in.ManageNotificationRecipientsUseCase;
-import com.festdescans.api.application.port.in.ManageOrdersUseCase;
+import com.festdescans.api.application.port.in.ManageAdminUsersUseCase;
 import com.festdescans.api.application.port.in.ManageProductsUseCase;
-import com.festdescans.api.application.port.in.PlaceOrderUseCase;
+import com.festdescans.api.application.port.in.ManageOwnAccountUseCase;
 import com.festdescans.api.application.port.in.SubmitContactUseCase;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -52,8 +52,8 @@ class ApplicationStartupTest {
     @Test
     void wiresEveryUseCase() {
         for (Class<?> useCase : new Class<?>[] {BrowseProductsUseCase.class, ManageProductsUseCase.class,
-                SubmitContactUseCase.class, ManageContactsUseCase.class, ManageNotificationRecipientsUseCase.class, PlaceOrderUseCase.class,
-                ManageOrdersUseCase.class, AuthenticateAdminUseCase.class}) {
+                SubmitContactUseCase.class, ManageContactsUseCase.class, ManageNotificationRecipientsUseCase.class,
+                AuthenticateAdminUseCase.class, ManageOwnAccountUseCase.class, ManageAdminUsersUseCase.class}) {
             assertThat(context.getBeanProvider(useCase).getIfUnique()).as(useCase.getSimpleName()).isNotNull();
         }
     }

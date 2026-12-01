@@ -32,8 +32,8 @@ class SecurityTest extends WebTestBase {
             "DELETE, /api/admin/notification-recipients/r1",
             "GET, /api/admin/products",
             "POST, /api/admin/products",
-            "GET, /api/admin/orders",
-            "PATCH, /api/admin/orders/o1/status",
+            "GET, /api/admin/users",
+            "DELETE, /api/admin/users/u1",
             "GET, /api/admin/auth/me",
     })
     void adminRoutesRequireAToken(String method, String url) {

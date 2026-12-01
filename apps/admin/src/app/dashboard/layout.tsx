@@ -10,7 +10,6 @@ import { apiFetch } from '@/lib/api';
 const NAV = [
   { href: '/dashboard', label: 'Inicio', icon: '🏠' },
   { href: '/dashboard/products', label: 'Productos', icon: '📦' },
-  { href: '/dashboard/orders', label: 'Pedidos', icon: '🛒' },
   { href: '/dashboard/contacts', label: 'Contactos', icon: '✉️' },
   { href: '/dashboard/notifications', label: 'Notificaciones', icon: '🔔' },
   { href: '/dashboard/users', label: 'Usuarios', icon: '👥', adminOnly: true },

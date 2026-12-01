@@ -5,18 +5,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import com.festdescans.api.adapter.out.persistence.entity.AdminUserEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ContactRequestEntity;
-import com.festdescans.api.adapter.out.persistence.entity.CustomerEntity;
 import com.festdescans.api.adapter.out.persistence.entity.NotificationRecipientEntity;
-import com.festdescans.api.adapter.out.persistence.entity.OrderEntity;
-import com.festdescans.api.adapter.out.persistence.entity.OrderItemEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductEntity;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.contact.ContactRequest;
 import com.festdescans.api.domain.notification.NotificationRecipient;
-import com.festdescans.api.domain.order.Customer;
-import com.festdescans.api.domain.order.Order;
-import com.festdescans.api.domain.order.OrderItem;
-import com.festdescans.api.domain.order.ProductSummary;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductImage;
 import com.festdescans.api.domain.product.ProductSize;
@@ -65,28 +58,6 @@ final class EntityMapper {
                 instant(e.getUpdatedAt()),
                 e.getTranslations().entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
                         t -> new ProductTranslation(t.getValue().getName(), t.getValue().getDescription()))));
-    }
-
-    static Customer customer(CustomerEntity e) {
-        return new Customer(e.getId(), e.getName(), e.getEmail(), e.getPhone(), instant(e.getCreatedAt()),
-                instant(e.getUpdatedAt()));
-    }
-
-    static Order order(OrderEntity e) {
-        return new Order(
-                e.getId(),
-                customer(e.getCustomer()),
-                e.getItems().stream().map(EntityMapper::orderItem).toList(),
-                e.getStatus(),
-                e.getNotes(),
-                instant(e.getCreatedAt()),
-                instant(e.getUpdatedAt()));
-    }
-
-    private static OrderItem orderItem(OrderItemEntity e) {
-        ProductEntity p = e.getProduct();
-        return new OrderItem(e.getId(), e.getOrder().getId(), new ProductSummary(p.getId(), p.getName(), p.getPrice()),
-                e.getQuantity(), e.getUnitPrice());
     }
 
     static ContactRequest contact(ContactRequestEntity e) {
