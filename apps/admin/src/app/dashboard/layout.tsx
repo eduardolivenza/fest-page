@@ -11,6 +11,7 @@ const NAV = [
   { href: '/dashboard/orders', label: 'Pedidos', icon: '🛒' },
   { href: '/dashboard/contacts', label: 'Contactos', icon: '✉️' },
   { href: '/dashboard/notifications', label: 'Notificaciones', icon: '🔔' },
+  { href: '/dashboard/account', label: 'Mi cuenta', icon: '👤' },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {

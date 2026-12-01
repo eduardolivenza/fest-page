@@ -34,6 +34,69 @@ class AdminApiTest extends WebTestBase {
     JwtDecoder jwtDecoder;
 
     @Nested
+    class ChangePassword {
+
+        private MvcTestResult change(String json, String authorization) {
+            var request = mvc.post().uri("/api/admin/auth/password").contentType(MediaType.APPLICATION_JSON).content(json);
+            if (authorization != null) {
+                request = request.header("Authorization", authorization);
+            }
+            return request.exchange();
+        }
+
+        private void seedAdmin() {
+            db.admins.put("admin-1", new AdminUser("admin-1", "admin@festdescans.com", passwords.hash("admin123!"),
+                    "Admin", T0, T0));
+        }
+
+        @Test
+        void changesThePasswordOfTheLoggedInAdmin() {
+            seedAdmin();
+
+            assertThat(change("{\"currentPassword\":\"admin123!\",\"newPassword\":\"a much better passphrase\"}",
+                    bearer())).hasStatus(204);
+
+            assertThat(passwords.matches("a much better passphrase", db.admins.get("admin-1").passwordHash())).isTrue();
+            assertThat(mvc.post().uri("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"admin@festdescans.com\",\"password\":\"admin123!\"}")).hasStatus(401);
+            assertThat(mvc.post().uri("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"admin@festdescans.com\",\"password\":\"a much better passphrase\"}"))
+                    .hasStatusOk();
+        }
+
+        @Test
+        void aWrongCurrentPasswordIs400NotALogout() {
+            seedAdmin();
+
+            assertThat(change("{\"currentPassword\":\"wrong\",\"newPassword\":\"a much better passphrase\"}", bearer()))
+                    .hasStatus(400).bodyJson()
+                    .isStrictlyEqualTo("{\"message\":\"La contraseña actual no es correcta\"}");
+            assertThat(passwords.matches("admin123!", db.admins.get("admin-1").passwordHash())).isTrue();
+        }
+
+        @Test
+        void rejectsAWeakOrMissingNewPassword() {
+            seedAdmin();
+
+            assertThat(change("{\"currentPassword\":\"admin123!\",\"newPassword\":\"short\"}", bearer()))
+                    .hasStatus(400).bodyJson().extractingPath("$.errors.fieldErrors").asMap()
+                    .containsOnlyKeys("newPassword");
+            assertThat(change("{\"currentPassword\":\"admin123!\"}", bearer())).hasStatus(400);
+            assertThat(change("{\"currentPassword\":\"admin123!\",\"newPassword\":\"admin123!\"}", bearer()))
+                    .hasStatus(400);
+            assertThat(passwords.matches("admin123!", db.admins.get("admin-1").passwordHash())).isTrue();
+        }
+
+        @Test
+        void requiresAToken() {
+            seedAdmin();
+
+            assertThat(change("{\"currentPassword\":\"admin123!\",\"newPassword\":\"a much better passphrase\"}", null))
+                    .hasStatus(401);
+        }
+    }
+
+    @Nested
     class Login {
 
         @Test

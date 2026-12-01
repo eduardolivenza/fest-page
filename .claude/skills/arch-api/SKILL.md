@@ -33,7 +33,7 @@ src/main/resources         application.yml, db/migration (Flyway)
 | `/api/products` | `product/ProductController` | `GET /` (`?category=&featured=true&page=&pageSize=` max 50, first image only), `GET /{idOrSlug}` |
 | `/api/contacts` | `contact/ContactController` | `POST /` (Turnstile-protected) |
 | `/api/orders` | `order/OrderController` | `POST /` (customer upsert by email + order priced with current product prices) |
-| `/api/admin/auth` | `auth/AdminAuthController` | `POST /login` → `{ token, user }`, `GET /me` |
+| `/api/admin/auth` | `auth/AdminAuthController` | `POST /login` → `{ token, user }`, `GET /me`, `POST /password` `{ currentPassword, newPassword }` → 204 (wrong current → **400**, not 401: the admin app logs out on 401) |
 | `/api/admin/products` | `product/AdminProductController` | `GET /`, `GET /{id}`, `POST /`, `PUT /{id}` (partial; `sizes` replaces all), `DELETE /{id}` |
 | `/api/admin/products/{id}/images` | `product/AdminProductImageController` | `POST /` multipart `file` (+ `alt`) → 201 product, `DELETE /{imageId}` → 204, `PUT /order` `{ imageIds }` → product |
 | `/media/**` | `MediaConfiguration` (static resources) | uploaded pictures, `Cache-Control: public, max-age=31536000, immutable`; only when `MEDIA_DIR` is set |
@@ -89,7 +89,7 @@ Origins from `WEB_URL` and `ADMIN_URL` (`festpage.web.cors-origins`, chart `cors
 - Production was created by Prisma, so `application.yml` has `spring.flyway.baseline-on-migrate: true` and `baseline-version: 1`: on that database Flyway only records a baseline at V1 (`PrismaBaselineTest`); an empty database runs V1. New changes start at `V2__...`. `_prisma_migrations` stays in the DB, unused.
 - **Migrations must be backwards compatible** with the previous api version (rolling update): add columns nullable/with default; drop or rename in a later release. Never edit an applied migration.
 - Identifiers are Prisma's quoted camelCase (`"Product"."createdAt"`): `PersistenceConfiguration` sets the standard physical naming strategy and globally quoted identifiers. Postgres enums `ProductCategory`/`OrderStatus` map with `@JdbcTypeCode(SqlTypes.NAMED_ENUM)`; keep the Java enums, the SQL enums and `packages/types` in sync.
-- Admin users are created with SQL (there is no endpoint): insert into `"AdminUser"` with an Argon2id hash.
+- Admin users are created with SQL (there is no endpoint): insert into `"AdminUser"` with an Argon2id hash (any standard PHC string works, e.g. Python `argon2-cffi`). Passwords are changed by the admin in the back office (**Mi cuenta**): new password 12–128 characters and different from the current one (`domain/admin/AdminPassword`); issued tokens stay valid until they expire.
 
 ## Tests (JUnit 5 / Jupiter, AssertJ)
 

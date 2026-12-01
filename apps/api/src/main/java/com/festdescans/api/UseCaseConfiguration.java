@@ -14,7 +14,7 @@ import com.festdescans.api.application.port.out.ImageStorage;
 import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.application.port.out.NotificationRecipientRepository;
 import com.festdescans.api.application.port.out.OrderRepository;
-import com.festdescans.api.application.port.out.PasswordVerifier;
+import com.festdescans.api.application.port.out.PasswordHasher;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.application.port.out.TransactionRunner;
 import com.festdescans.api.application.service.AdminAuthService;
@@ -43,7 +43,7 @@ class UseCaseConfiguration {
     }
 
     @Bean
-    PasswordVerifier passwordVerifier() {
+    PasswordHasher passwordHasher() {
         return new Argon2PasswordHasher();
     }
 
@@ -113,7 +113,7 @@ class UseCaseConfiguration {
     }
 
     @Bean
-    AdminAuthService adminAuthService(AdminUserRepository admins, PasswordVerifier passwords) {
-        return new AdminAuthService(admins, passwords);
+    AdminAuthService adminAuthService(AdminUserRepository admins, PasswordHasher passwords, Clock clock) {
+        return new AdminAuthService(admins, passwords, clock);
     }
 }

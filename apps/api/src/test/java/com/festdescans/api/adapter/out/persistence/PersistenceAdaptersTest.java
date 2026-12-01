@@ -260,6 +260,12 @@ class PersistenceAdaptersTest {
         });
         assertThat(admins.findById("a1")).isPresent();
         assertThat(admins.findByEmail("other@festdescans.com")).isEmpty();
+
+        admins.updatePassword("a1", "$argon2id$v=19$new", T0);
+        assertThat(admins.findById("a1")).get().satisfies(a -> {
+            assertThat(a.passwordHash()).isEqualTo("$argon2id$v=19$new");
+            assertThat(a.updatedAt()).isEqualTo(T0);
+        });
     }
 
     @Test

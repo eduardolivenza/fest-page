@@ -224,5 +224,11 @@ public final class InMemoryDatabase {
         public Optional<AdminUser> findById(String id) {
             return Optional.ofNullable(admins.get(id));
         }
+
+        @Override
+        public void updatePassword(String id, String passwordHash, java.time.Instant updatedAt) {
+            AdminUser a = admins.get(id);
+            admins.put(id, new AdminUser(a.id(), a.email(), passwordHash, a.name(), a.createdAt(), updatedAt));
+        }
     }
 }
