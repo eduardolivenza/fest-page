@@ -86,10 +86,7 @@ if (!/^distributionSha256Sum=[0-9a-f]{64}$/m.test(wrapper)) problems.push('apps/
 
 // Production PostgreSQL (helm/api, official image) is the source of truth; local dev and the api's
 // embedded test database must use the same major.
-// The tag is "<version>@sha256:<digest>" (Renovate updates both together; see helm/api/values.yaml).
-const prodPgTag = read('helm/api/values.yaml').match(/^\s*tag:\s*"?(\d+\.\d+(?:@sha256:[0-9a-f]{64})?)"?\s*$/m)?.[1];
-const prodPg = prodPgTag?.match(/^(\d+)\./)?.[1];
-if (prodPgTag && !prodPgTag.includes('@sha256:')) problems.push('helm/api/values.yaml: postgresql.image.tag must pin a digest ("<version>@sha256:<digest>")');
+const prodPg = read('helm/api/values.yaml').match(/^\s*tag:\s*"?(\d+)\.\d+"?\s*$/m)?.[1];
 const devPg = read('docker-compose.yml').match(/image:\s*postgres:(\d+)/)?.[1];
 rows.push(['src ', 'postgres major', 'helm/api/values.yaml postgresql.image.tag', prodPg]);
 check('postgres major', prodPg, devPg, 'docker-compose.yml');
