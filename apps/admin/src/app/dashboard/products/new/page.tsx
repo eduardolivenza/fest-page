@@ -56,7 +56,7 @@ export default function NewProductPage() {
     <div className="mx-auto max-w-xl">
       <h1 className="font-display text-3xl font-bold text-brand-blue-900">Nuevo producto</h1>
 
-      <form onSubmit={handleSubmit} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-6 shadow-xs">
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6">
         <div>
           <label className="block text-sm font-medium text-gray-700" htmlFor="name">Nombre (castellano)</label>
           <input

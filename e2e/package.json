@@ -1,0 +1,13 @@
+{
+  "name": "@festpage/e2e",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Browser checks of the built web and admin apps at phone size (API mocked).",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

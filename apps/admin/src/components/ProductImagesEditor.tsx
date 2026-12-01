@@ -121,7 +121,7 @@ export function ProductImagesEditor({ productId, initial }: Props) {
                   </span>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-1 p-2">
+              <div className="flex flex-wrap items-center justify-between gap-1 p-2">
                 <div className="flex gap-1">
                   <Button
                     type="button" size="sm" variant="ghost" disabled={busy || index === 0}

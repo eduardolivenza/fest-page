@@ -34,7 +34,7 @@ Pattern for a page: `page.tsx` stays a **server component** that only exports `m
 
 ## admin structure
 
-Everything under `/dashboard` is client-side. `dashboard/layout.tsx` checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor` and `ProductImagesEditor`: pictures are uploaded, deleted and reordered immediately via `/api/admin/products/{id}/images`, independent of the form's Save; new products redirect to their edit page to add pictures), orders, contacts, notifications (emails that receive every contact message), users (**Usuarios**, link shown only when `/me` says role ADMIN; the API enforces it), account (**Mi cuenta**: own name/email/password; stores the token the API returns). UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
+Everything under `/dashboard` is client-side. `dashboard/layout.tsx` (sidebar on `md:` and up, **☰ Menú** in the header on phones, both from the one `NAV` list) checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor` and `ProductImagesEditor`: pictures are uploaded, deleted and reordered immediately via `/api/admin/products/{id}/images`, independent of the form's Save; new products redirect to their edit page to add pictures), contacts, notifications (emails that receive every contact message), users (**Usuarios**, link shown only when `/me` says role ADMIN; the API enforces it), account (**Mi cuenta**: own name/email/password; stores the token the API returns). UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
 
 ## Shared UI and styling
 
@@ -53,3 +53,5 @@ Everything under `/dashboard` is client-side. `dashboard/layout.tsx` checks `loc
 ## Tests
 
 `apps/<app>/test/*.test.ts(x)`, Vitest + jsdom + Testing Library, `pnpm --filter @festpage/<app> test`. `test/setup.ts` restores jsdom's `localStorage` (Node 25+ has its own) — keep it. Mock `fetch` with `vi.stubGlobal` and return a **new** `Response` per call (bodies are single-use). Pages reading env at import time need `vi.resetModules()` + dynamic `import()` after `vi.stubEnv`. New pages/components with behaviour (forms, API calls, destructive actions) get a test.
+
+Phone layout: every page must work at 360 px; the Playwright check in `e2e/` (`pnpm e2e`, after a build) enforces it in the PR checks. Spec, patterns and how to add a page: skill `arch-mobile`.

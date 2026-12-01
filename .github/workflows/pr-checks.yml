@@ -53,6 +53,18 @@ jobs:
       - name: Build
         run: pnpm --filter "./apps/*" run build
 
+      # web and admin at phone size (360 px) in the runner's Google Chrome, API mocked: nothing sticks out of the
+      # screen or gets cut off, and the admin menu works. See .claude/skills/arch-mobile.
+      - name: Phone layout
+        run: pnpm e2e
+      - name: Phone layout report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-layout-report
+          path: e2e/playwright-report
+          retention-days: 7
+
       # api (Java): compile all modules and run every test, including the real-PostgreSQL ones
       # (embedded server, no Docker needed). Java major: apps/api/gradle/libs.versions.toml.
       - uses: actions/setup-java@v6

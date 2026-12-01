@@ -14,6 +14,8 @@ interface SizesEditorProps {
 }
 
 const SIZED_CATEGORIES = ['BED', 'MATTRESS', 'PILLOW'];
+const NUMBER_INPUT =
+  'w-full min-w-0 rounded-sm border border-gray-200 px-2 py-1 outline-hidden focus:border-brand-blue-400';
 
 export function SizesEditor({ initial = [], name = 'sizes' }: SizesEditorProps) {
   const [rows, setRows] = useState<SizeRow[]>(initial);
@@ -50,57 +52,46 @@ export function SizesEditor({ initial = [], name = 'sizes' }: SizesEditorProps) 
       )}
 
       {rows.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-gray-100">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-500">
-              <tr>
-                <th className="px-3 py-2 text-left">Ancho (cm)</th>
-                <th className="px-3 py-2 text-left">Largo (cm)</th>
-                <th className="px-3 py-2 text-left">Precio (€)</th>
-                <th className="px-3 py-2" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-50 bg-white">
-              {rows.map((row, i) => (
-                <tr key={i}>
-                  <td className="px-3 py-2">
-                    <input
-                      type="number" min="1" required
-                      value={row.width}
-                      onChange={(e) => updateRow(i, 'width', parseInt(e.target.value, 10))}
-                      className="w-24 rounded-sm border border-gray-200 px-2 py-1 outline-hidden focus:border-brand-blue-400"
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <input
-                      type="number" min="1" required
-                      value={row.length}
-                      onChange={(e) => updateRow(i, 'length', parseInt(e.target.value, 10))}
-                      className="w-24 rounded-sm border border-gray-200 px-2 py-1 outline-hidden focus:border-brand-blue-400"
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <input
-                      type="number" min="0" step="0.01" required
-                      value={row.price}
-                      onChange={(e) => updateRow(i, 'price', parseFloat(e.target.value))}
-                      className="w-28 rounded-sm border border-gray-200 px-2 py-1 outline-hidden focus:border-brand-blue-400"
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => removeRow(i)}
-                      className="text-red-400 hover:text-red-600"
-                      aria-label="Eliminar medida"
-                    >
-                      ✕
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        // A grid, not a table: three number inputs and a remove button fit a phone-width form.
+        <div className="rounded-lg border border-gray-100 bg-white text-sm">
+          <div className="grid grid-cols-[1fr_1fr_1.4fr_2rem] gap-2 bg-gray-50 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <span>Ancho (cm)</span>
+            <span>Largo (cm)</span>
+            <span>Precio (€)</span>
+            <span />
+          </div>
+          <ul className="divide-y divide-gray-50">
+            {rows.map((row, i) => (
+              <li key={i} className="grid grid-cols-[1fr_1fr_1.4fr_2rem] items-center gap-2 px-3 py-2">
+                <input
+                  type="number" min="1" required aria-label={`Ancho medida ${i + 1}`}
+                  value={row.width}
+                  onChange={(e) => updateRow(i, 'width', parseInt(e.target.value, 10))}
+                  className={NUMBER_INPUT}
+                />
+                <input
+                  type="number" min="1" required aria-label={`Largo medida ${i + 1}`}
+                  value={row.length}
+                  onChange={(e) => updateRow(i, 'length', parseInt(e.target.value, 10))}
+                  className={NUMBER_INPUT}
+                />
+                <input
+                  type="number" min="0" step="0.01" required aria-label={`Precio medida ${i + 1}`}
+                  value={row.price}
+                  onChange={(e) => updateRow(i, 'price', parseFloat(e.target.value))}
+                  className={NUMBER_INPUT}
+                />
+                <button
+                  type="button"
+                  onClick={() => removeRow(i)}
+                  className="h-8 w-8 text-red-400 hover:text-red-600"
+                  aria-label="Eliminar medida"
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

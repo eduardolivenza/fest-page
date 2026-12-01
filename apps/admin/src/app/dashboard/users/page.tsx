@@ -147,11 +147,11 @@ export default function UsersPage() {
                 </form>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-medium text-gray-900">
                       {user.name} {isMe && <span className="text-xs text-gray-400">(tú)</span>}
                     </p>
-                    <p className="text-sm text-gray-500">{user.email} · {ROLE_LABEL[user.role]}</p>
+                    <p className="break-all text-sm text-gray-500">{user.email} · {ROLE_LABEL[user.role]}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => setEditing(user.id)}>
@@ -175,7 +175,7 @@ export default function UsersPage() {
         })}
       </ul>
 
-      <form onSubmit={handleCreate} className="space-y-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-xs">
+      <form onSubmit={handleCreate} className="space-y-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-xs sm:p-6">
         <h2 className="text-sm font-medium text-gray-700">Nuevo usuario</h2>
         <div className="grid gap-3 sm:grid-cols-3">
           <input aria-label="Nombre del nuevo usuario" name="name" required maxLength={100} placeholder="Nombre" className={INPUT} />

@@ -12,3 +12,7 @@ coverage
 .nx
 # written by `next dev` (Next 16)
 apps/*/AGENTS.md
+
+# Playwright (e2e/)
+e2e/test-results
+e2e/playwright-report
