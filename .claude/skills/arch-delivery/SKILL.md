@@ -48,6 +48,8 @@ Product pictures live on the PVC `fest-descans-api-media` (`templates/media-pvc.
 
 ## Rollout strategy
 
+Probes are deliberately tolerant (2026-12-01: during a deploy the node swapped, I/O wait 97 %, the api took 412 s to start and 1 s probe timeouts made liveness restart healthy pods): `timeoutSeconds` 10 (liveness 15), web/admin have a 5-minute `startupProbe`, liveness restarts only after ~5 minutes without an answer, the api's startup budget is 15 minutes. Don't tighten them while the server is on the HDD.
+
 web and admin use `strategy: Recreate` (old pod stopped before the new one starts, a few seconds of downtime): rolling updates of all three apps at once (CI releases them within a minute) needed ~500–700 MB extra RAM and froze the 3.2 GB HDD server in swap. The api still rolls (its start takes minutes on the HDD); switching it to Recreate is the next lever if deploys still freeze the node. Real fix: SSD + RAM (homelab skill `homelab-context`).
 
 ## Secrets

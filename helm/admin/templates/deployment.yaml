@@ -56,18 +56,29 @@ spec:
               value: production
             - name: PORT
               value: {{ .Values.service.port | quote }}
+          # This server swaps to an HDD during deploys (2026-12-01: I/O wait 97 %, node NotReady): with the default
+          # 1 s timeout healthy pods failed their probes and liveness restarted them, which made it worse.
+          # The startupProbe gives a slow start 5 minutes; liveness only restarts after 5 minutes without an answer.
+          startupProbe:
+            httpGet:
+              path: /login
+              port: {{ .Values.service.port }}
+            periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /login
               port: {{ .Values.service.port }}
-            initialDelaySeconds: 15
             periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 3
           livenessProbe:
             httpGet:
               path: /login
               port: {{ .Values.service.port }}
-            initialDelaySeconds: 30
             periodSeconds: 30
-            failureThreshold: 3
+            timeoutSeconds: 15
+            failureThreshold: 10
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
