@@ -46,6 +46,10 @@ Cross-stage `COPY --from=` sources must be **absolute**. Test files, `vitest.con
 
 Product pictures live on the PVC `fest-descans-api-media` (`templates/media-pvc.yaml`, local-path, `helm.sh/resource-policy: keep`), mounted at `/data/media` (pod `fsGroup: 1001` = the image's `appuser`). They are **not** in the `pg_dump`: back them up with `kubectl exec -n fest-descans deploy/fest-descans-api -- tar -C /data/media -cf - . > ~/fest-descans-media-$(date +%F).tar` (restore: same with `tar -xf -` and `kubectl exec -i … < file`).
 
+## Rollout strategy
+
+web and admin use `strategy: Recreate` (old pod stopped before the new one starts, a few seconds of downtime): rolling updates of all three apps at once (CI releases them within a minute) needed ~500–700 MB extra RAM and froze the 3.2 GB HDD server in swap. The api still rolls (its start takes minutes on the HDD); switching it to Recreate is the next lever if deploys still freeze the node. Real fix: SSD + RAM (homelab skill `homelab-context`).
+
 ## Secrets
 
 Only **SealedSecrets** are committed, in `helm/api/templates/sealed-*.yaml` (`fest-descans-api`, `ghcr-credentials` used by all three apps, `fest-descans-api-turnstile`, `fest-descans-api-mail-worker` (token for the mail Worker, optional)). Never ask Edu to paste a plaintext secret into the chat; give Edu the one-line `kubectl create secret … --dry-run=client -o yaml | kubeseal -o yaml` command (no trailing spaces after `\`, leading space to keep it out of bash history) and commit the sealed output Edu pastes back. `ghcr-credentials` uses a classic PAT with only `read:packages` and expires: an `ErrImagePull … 403` means it must be rotated. Details: homelab skill `homelab-secrets`.

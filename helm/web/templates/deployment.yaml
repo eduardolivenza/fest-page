@@ -26,6 +26,11 @@ spec:
   replicas: {{ .Values.replicas }}
   # Old ReplicaSets kept for `kubectl rollout undo` (default 10)
   revisionHistoryLimit: 3
+  # Stop the old pod before starting the new one: on this 3.2 GB server, old + new pods of every app at once
+  # (CI releases web, admin and api within a minute) pushed the node into swapping on the HDD and froze it.
+  # Costs a few seconds of downtime per deploy (Next.js starts fast).
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ .Chart.Name }}
