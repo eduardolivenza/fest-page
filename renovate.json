@@ -54,6 +54,20 @@
       "enabled": false
     },
     {
+      "description": "PostgreSQL majors (production helm/api and docker-compose) are planned data migrations (dump, new PVC, restore), never a Renovate PR; minors and digest updates still come",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "postgres",
+        "docker.io/library/postgres"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Java runs on LTS releases only (25 now): don't propose non-LTS JDK images",
       "matchDatasources": [
         "docker"

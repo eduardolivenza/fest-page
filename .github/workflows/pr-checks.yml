@@ -104,7 +104,7 @@ jobs:
 
           # Same PostgreSQL image, init script and settings as production (helm/api):
           # superuser "postgres", app user created by the init script, owner but not superuser.
-          pg_image=$(yq '.postgresql.image.repository + ":" + .postgresql.image.tag + "@" + .postgresql.image.digest' helm/api/values.yaml)
+          pg_image=$(yq '.postgresql.image.repository + ":" + .postgresql.image.tag' helm/api/values.yaml)
           pg_args=$(yq '.postgresql.config | to_entries | map("-c " + .key + "=" + (.value | tostring)) | join(" ")' helm/api/values.yaml)
           mkdir -p "$RUNNER_TEMP/initdb"
           helm template ci helm/api --show-only templates/postgresql.yaml \
