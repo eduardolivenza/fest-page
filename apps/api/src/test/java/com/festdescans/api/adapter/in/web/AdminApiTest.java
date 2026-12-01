@@ -34,6 +34,106 @@ class AdminApiTest extends WebTestBase {
     JwtDecoder jwtDecoder;
 
     @Nested
+    class Users {
+
+        private String userToken() {
+            db.admins.put("user-1", new AdminUser("user-1", "shop@festdescans.com", passwords.hash("shop password!"),
+                    "Shop", T0.plusSeconds(1), T0, com.festdescans.api.domain.admin.AdminRole.USER, null));
+            return "Bearer " + tokens.issue(db.admins.get("user-1"));
+        }
+
+        private MvcTestResult json(org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequestBuilder request,
+                String token, String body) {
+            return request.header("Authorization", token).contentType(MediaType.APPLICATION_JSON).content(body).exchange();
+        }
+
+        @Test
+        void anAdminCreatesAUserAndSeesTheTemporaryPasswordOnce() {
+            MvcTestResult res = json(mvc.post().uri("/api/admin/users"), bearer(),
+                    "{\"email\":\"New@FestDescans.com\",\"name\":\"Nou\",\"role\":\"USER\"}");
+
+            assertThat(res).hasStatus(201).bodyJson().isLenientlyEqualTo("""
+                    {"user":{"email":"new@festdescans.com","name":"Nou","role":"USER"},
+                     "temporaryPassword":"temp-password-1"}""");
+            assertThat(res).bodyJson().doesNotHavePath("$.user.passwordHash");
+            assertThat(mvc.post().uri("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\":\"new@festdescans.com\",\"password\":\"temp-password-1\"}")).hasStatusOk()
+                    .bodyJson().extractingPath("$.user.role").isEqualTo("USER");
+            assertThat(mvc.get().uri("/api/admin/users").header("Authorization", bearer())).hasStatusOk().bodyJson()
+                    .extractingPath("$[*].email").asArray()
+                    .containsExactly("admin@festdescans.com", "new@festdescans.com");
+        }
+
+        @Test
+        void validatesNewUsers() {
+            assertThat(json(mvc.post().uri("/api/admin/users"), bearer(), "{\"email\":\"nope\",\"name\":\"X\",\"role\":\"USER\"}"))
+                    .hasStatus(400);
+            assertThat(json(mvc.post().uri("/api/admin/users"), bearer(),
+                    "{\"email\":\"x@festdescans.com\",\"name\":\"X\",\"role\":\"OWNER\"}")).hasStatus(400);
+            assertThat(json(mvc.post().uri("/api/admin/users"), bearer(),
+                    "{\"email\":\"admin@festdescans.com\",\"name\":\"Dup\",\"role\":\"ADMIN\"}")).hasStatus(409)
+                    .bodyJson().isStrictlyEqualTo("{\"message\":\"Ya existe un usuario con este email\"}");
+        }
+
+        @Test
+        void usersWithRoleUserGet403ButKeepTheRestOfTheBackOffice() {
+            String user = userToken();
+
+            assertThat(mvc.get().uri("/api/admin/users").header("Authorization", user)).hasStatus(403).bodyJson()
+                    .isStrictlyEqualTo("{\"message\":\"Solo un administrador puede gestionar usuarios\"}");
+            assertThat(json(mvc.post().uri("/api/admin/users"), user,
+                    "{\"email\":\"x@festdescans.com\",\"name\":\"X\",\"role\":\"ADMIN\"}")).hasStatus(403);
+            assertThat(mvc.delete().uri("/api/admin/users/admin-1").header("Authorization", user)).hasStatus(403);
+            assertThat(mvc.post().uri("/api/admin/users/admin-1/reset-password").header("Authorization", user))
+                    .hasStatus(403);
+            assertThat(mvc.get().uri("/api/admin/products").header("Authorization", user)).hasStatusOk();
+            assertThat(mvc.get().uri("/api/admin/auth/me").header("Authorization", user)).hasStatusOk().bodyJson()
+                    .extractingPath("$.role").isEqualTo("USER");
+        }
+
+        @Test
+        void anAdminEditsResetsAndDeletesOthersButNotThemselves() {
+            String user = userToken();
+
+            assertThat(json(mvc.put().uri("/api/admin/users/user-1"), bearer(),
+                    "{\"email\":\"botiga@festdescans.com\",\"role\":\"ADMIN\"}")).hasStatusOk().bodyJson()
+                    .isLenientlyEqualTo("{\"email\":\"botiga@festdescans.com\",\"name\":\"Shop\",\"role\":\"ADMIN\"}");
+
+            assertThat(mvc.post().uri("/api/admin/users/user-1/reset-password").header("Authorization", bearer()))
+                    .hasStatusOk().bodyJson().isStrictlyEqualTo("{\"temporaryPassword\":\"temp-password-1\"}");
+            assertThat(mvc.get().uri("/api/admin/auth/me").header("Authorization", user))
+                    .as("the reset ends the user's sessions").hasStatus(401);
+
+            assertThat(mvc.delete().uri("/api/admin/users/admin-1").header("Authorization", bearer())).hasStatus(400)
+                    .bodyJson().isStrictlyEqualTo("{\"message\":\"No puedes eliminar tu propio usuario\"}");
+            assertThat(json(mvc.put().uri("/api/admin/users/admin-1"), bearer(), "{\"role\":\"USER\"}")).hasStatus(400)
+                    .bodyJson().isStrictlyEqualTo("{\"message\":\"No puedes cambiar tu propio rol\"}");
+            assertThat(mvc.post().uri("/api/admin/users/admin-1/reset-password").header("Authorization", bearer()))
+                    .hasStatus(400);
+
+            assertThat(mvc.delete().uri("/api/admin/users/user-1").header("Authorization", bearer())).hasStatus(204);
+            assertThat(mvc.delete().uri("/api/admin/users/user-1").header("Authorization", bearer())).hasStatus(404);
+            assertThat(db.admins).containsOnlyKeys("admin-1");
+        }
+
+        @Test
+        void everyoneChangesTheirOwnEmailWithTheirPassword() {
+            String user = userToken();
+
+            MvcTestResult res = json(mvc.put().uri("/api/admin/auth/me"), user,
+                    "{\"currentPassword\":\"shop password!\",\"email\":\"Me@FestDescans.com\",\"name\":\"Jo\"}");
+
+            assertThat(res).hasStatusOk().bodyJson().isLenientlyEqualTo(
+                    "{\"user\":{\"email\":\"me@festdescans.com\",\"name\":\"Jo\",\"role\":\"USER\"}}");
+            assertThat(json(mvc.put().uri("/api/admin/auth/me"), user,
+                    "{\"currentPassword\":\"wrong\",\"email\":\"x@festdescans.com\"}")).hasStatus(400).bodyJson()
+                    .isStrictlyEqualTo("{\"message\":\"La contraseña actual no es correcta\"}");
+            assertThat(json(mvc.put().uri("/api/admin/auth/me"), user,
+                    "{\"currentPassword\":\"shop password!\",\"email\":\"admin@festdescans.com\"}")).hasStatus(409);
+        }
+    }
+
+    @Nested
     class ChangePassword {
 
         private MvcTestResult change(String json, String authorization) {
@@ -50,11 +150,16 @@ class AdminApiTest extends WebTestBase {
         }
 
         @Test
-        void changesThePasswordOfTheLoggedInAdmin() {
+        void changesThePasswordOfTheLoggedInAdmin() throws Exception {
             seedAdmin();
 
-            assertThat(change("{\"currentPassword\":\"admin123!\",\"newPassword\":\"a much better passphrase\"}",
-                    bearer())).hasStatus(204);
+            String oldToken = bearer();
+            MvcTestResult res = change("{\"currentPassword\":\"admin123!\",\"newPassword\":\"a much better passphrase\"}",
+                    oldToken);
+            assertThat(res).hasStatusOk().bodyJson().extractingPath("$.user.email").isEqualTo("admin@festdescans.com");
+            String newToken = "Bearer " + com.jayway.jsonpath.JsonPath.read(res.getResponse().getContentAsString(), "$.token");
+            // The change ends the other sessions; the returned token keeps this one going.
+            assertThat(mvc.get().uri("/api/admin/auth/me").header("Authorization", newToken)).hasStatusOk();
 
             assertThat(passwords.matches("a much better passphrase", db.admins.get("admin-1").passwordHash())).isTrue();
             assertThat(mvc.post().uri("/api/admin/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -108,7 +213,7 @@ class AdminApiTest extends WebTestBase {
                     .content("{\"email\":\"admin@festdescans.com\",\"password\":\"correct-password\"}").exchange();
 
             assertThat(res).hasStatusOk().bodyJson().extractingPath("$.user")
-                    .isEqualTo(java.util.Map.of("id", "admin-1", "email", "admin@festdescans.com", "name", "Admin"));
+                    .isEqualTo(java.util.Map.of("id", "admin-1", "email", "admin@festdescans.com", "name", "Admin", "role", "ADMIN"));
             String token = com.jayway.jsonpath.JsonPath.read(res.getResponse().getContentAsString(), "$.token");
             var jwt = jwtDecoder.decode(token);
             assertThat(jwt.getSubject()).isEqualTo("admin-1");
@@ -145,11 +250,12 @@ class AdminApiTest extends WebTestBase {
 
             assertThat(mvc.get().uri("/api/admin/auth/me").header("Authorization", bearer())).hasStatusOk().bodyJson()
                     .isStrictlyEqualTo("""
-                            {"id":"admin-1","email":"admin@festdescans.com","name":"Admin","createdAt":"2026-11-01T10:00:00Z"}""");
+                            {"id":"admin-1","email":"admin@festdescans.com","name":"Admin","role":"ADMIN","createdAt":"2026-11-01T10:00:00Z"}""");
         }
 
         @Test
         void meIs401WhenTheAdminNoLongerExists() {
+            db.admins.remove("admin-1");
             assertThat(mvc.get().uri("/api/admin/auth/me").header("Authorization", bearer())).hasStatus(401);
         }
     }

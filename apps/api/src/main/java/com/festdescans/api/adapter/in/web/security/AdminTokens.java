@@ -25,15 +25,20 @@ public class AdminTokens {
         this.clock = clock;
     }
 
+    /** Claim with the user's {@code passwordChangedAt} (epoch ms): see {@link ActiveUserTokenValidator}. */
+    static final String PASSWORD_CHANGED_AT = "pwc";
+
     public String issue(AdminUser admin) {
         Instant now = clock.instant();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .subject(admin.id())
                 .claim("email", admin.email())
                 .issuedAt(now)
-                .expiresAt(now.plus(properties.tokenTtl()))
-                .build();
+                .expiresAt(now.plus(properties.tokenTtl()));
+        if (admin.passwordChangedAt() != null) {
+            claims.claim(PASSWORD_CHANGED_AT, admin.passwordChangedAt().toEpochMilli());
+        }
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).type("JWT").build();
-        return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        return encoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue();
     }
 }

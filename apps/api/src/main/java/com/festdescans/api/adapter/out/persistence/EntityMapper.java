@@ -100,6 +100,7 @@ final class EntityMapper {
 
     static AdminUser admin(AdminUserEntity e) {
         return new AdminUser(e.getId(), e.getEmail(), e.getPasswordHash(), e.getName(), instant(e.getCreatedAt()),
-                instant(e.getUpdatedAt()));
+                instant(e.getUpdatedAt()), e.getRole(),
+                e.getPasswordChangedAt() == null ? null : instant(e.getPasswordChangedAt()));
     }
 }

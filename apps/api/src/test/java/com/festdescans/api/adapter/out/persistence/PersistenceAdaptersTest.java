@@ -1,5 +1,7 @@
 package com.festdescans.api.adapter.out.persistence;
 
+import com.festdescans.api.domain.admin.AdminUser;
+import com.festdescans.api.domain.admin.AdminRole;
 import java.util.Map;
 import com.festdescans.api.domain.product.ProductTranslation;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -261,11 +263,35 @@ class PersistenceAdaptersTest {
         assertThat(admins.findById("a1")).isPresent();
         assertThat(admins.findByEmail("other@festdescans.com")).isEmpty();
 
-        admins.updatePassword("a1", "$argon2id$v=19$new", T0);
+        // Rows from before V4 are admins whose password never changed in the back office.
+        assertThat(admins.findById("a1")).get().satisfies(a -> {
+            assertThat(a.role()).isEqualTo(AdminRole.ADMIN);
+            assertThat(a.passwordChangedAt()).isNull();
+        });
+
+        AdminUser a1 = admins.findById("a1").orElseThrow();
+        admins.save(a1.withPassword("$argon2id$v=19$new", T0));
         assertThat(admins.findById("a1")).get().satisfies(a -> {
             assertThat(a.passwordHash()).isEqualTo("$argon2id$v=19$new");
             assertThat(a.updatedAt()).isEqualTo(T0);
+            assertThat(a.passwordChangedAt()).isEqualTo(T0);
         });
+
+        admins.save(AdminUser.create("u1", "Shop@FestDescans.com", "Shop", AdminRole.USER, "$argon2id$x", T0.plusSeconds(1)));
+        // Oldest first: a1 was inserted with createdAt = now(), u1 is dated T0 (2026-11-01).
+        assertThat(admins.findAll()).extracting(AdminUser::id).containsExactly("u1", "a1");
+        assertThat(admins.findByEmail("shop@festdescans.com")).get().extracting(AdminUser::role).isEqualTo(AdminRole.USER);
+        admins.save(admins.findById("u1").orElseThrow().withProfile("new@festdescans.com", "Botiga", AdminRole.ADMIN,
+                T0.plusSeconds(2)));
+        assertThat(admins.findById("u1")).get().satisfies(a -> {
+            assertThat(a.email()).isEqualTo("new@festdescans.com");
+            assertThat(a.name()).isEqualTo("Botiga");
+            assertThat(a.role()).isEqualTo(AdminRole.ADMIN);
+            assertThat(a.createdAt()).isEqualTo(T0.plusSeconds(1));
+        });
+        assertThat(admins.deleteById("u1")).isTrue();
+        assertThat(admins.deleteById("u1")).isFalse();
+        assertThat(admins.findAll()).extracting(AdminUser::id).containsExactly("a1");
     }
 
     @Test

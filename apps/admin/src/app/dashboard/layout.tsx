@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
+import type { AdminUser } from '@festpage/types';
+import { apiFetch } from '@/lib/api';
 
 const NAV = [
   { href: '/dashboard', label: 'Inicio', icon: '🏠' },
@@ -11,6 +13,7 @@ const NAV = [
   { href: '/dashboard/orders', label: 'Pedidos', icon: '🛒' },
   { href: '/dashboard/contacts', label: 'Contactos', icon: '✉️' },
   { href: '/dashboard/notifications', label: 'Notificaciones', icon: '🔔' },
+  { href: '/dashboard/users', label: 'Usuarios', icon: '👥', adminOnly: true },
   { href: '/dashboard/account', label: 'Mi cuenta', icon: '👤' },
 ];
 
@@ -18,6 +21,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('admin_token');
@@ -25,6 +29,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.replace('/login');
     } else {
       setReady(true);
+      // Only shows or hides the Usuarios link: the API checks the role on every user-management call.
+      apiFetch<AdminUser>('/api/admin/auth/me')
+        .then((me) => setIsAdmin(me.role === 'ADMIN'))
+        .catch(() => setIsAdmin(false));
     }
   }, [router]);
 
@@ -44,7 +52,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <p className="mt-1 text-xs text-brand-blue-300">Admin</p>
         </div>
         <nav className="flex-1 space-y-1 px-3 py-4">
-          {NAV.map((item) => (
+          {NAV.filter((item) => !item.adminOnly || isAdmin).map((item) => (
             <Link
               key={item.href}
               href={item.href}

@@ -87,10 +87,14 @@ export interface NotificationRecipient {
   createdAt: Date;
 }
 
+/** ADMIN manages back-office users; USER uses the rest of the back office and only their own account. */
+export type AdminRole = 'ADMIN' | 'USER';
+
 export interface AdminUser {
   id: string;
   email: string;
   name: string;
+  role: AdminRole;
   createdAt: Date;
 }
 

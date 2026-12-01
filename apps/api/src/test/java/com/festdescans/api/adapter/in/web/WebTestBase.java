@@ -9,7 +9,9 @@ import com.festdescans.api.application.fakes.RecordingCaptchaVerifier;
 import com.festdescans.api.application.fakes.RecordingContactNotifier;
 import com.festdescans.api.application.fakes.RecordingImageStorage;
 import com.festdescans.api.application.fakes.SequentialIdGenerator;
+import com.festdescans.api.application.fakes.SequentialPasswordGenerator;
 import com.festdescans.api.application.service.AdminAuthService;
+import com.festdescans.api.application.service.AdminUserService;
 import com.festdescans.api.application.service.ContactService;
 import com.festdescans.api.application.service.NotificationRecipientService;
 import com.festdescans.api.application.service.OrderService;
@@ -52,6 +54,8 @@ abstract class WebTestBase {
     protected AdminTokens tokens;
     @Autowired
     protected RecordingImageStorage storage;
+    @Autowired
+    protected SequentialPasswordGenerator generatedPasswords;
 
     @BeforeEach
     void resetState() {
@@ -60,6 +64,10 @@ abstract class WebTestBase {
         ids.reset();
         notifier.reset();
         storage.reset();
+        generatedPasswords.reset();
+        // The user of adminToken(): tokens are only accepted while their user exists.
+        db.admins.put("admin-1", new AdminUser("admin-1", "admin@festdescans.com", "", "Admin", Fixtures.T0,
+                Fixtures.T0));
     }
 
     protected String adminToken() {
@@ -147,6 +155,17 @@ abstract class WebTestBase {
         @Bean
         AdminAuthService adminAuthService(InMemoryDatabase db, Argon2PasswordHasher passwords) {
             return new AdminAuthService(db.adminUserRepository, passwords, Clock.systemUTC());
+        }
+
+        @Bean
+        SequentialPasswordGenerator generatedPasswords() {
+            return new SequentialPasswordGenerator();
+        }
+
+        @Bean
+        AdminUserService adminUserService(InMemoryDatabase db, Argon2PasswordHasher passwords,
+                SequentialPasswordGenerator generator, SequentialIdGenerator ids, DirectTransactionRunner tx) {
+            return new AdminUserService(db.adminUserRepository, passwords, generator, ids, tx, Clock.systemUTC());
         }
 }
 }
