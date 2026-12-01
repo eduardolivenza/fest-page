@@ -45,7 +45,7 @@ class PrismaBaselineTest {
     @Test
     void baselinesTheSchemaAndServesTheExistingData() {
         assertThat(jdbc.sql("select version || ' ' || type from flyway_schema_history").query(String.class).list())
-                .containsExactly("1 BASELINE", "2 SQL"); // add each new V<n> migration here
+                .containsExactly("1 BASELINE", "2 SQL", "3 SQL"); // add each new V<n> migration here
         assertThat(mvc.get().uri("/api/products/matalas")).hasStatusOk().bodyJson()
                 .isLenientlyEqualTo("{\"id\":\"cprod1\",\"name\":\"Matalàs\",\"price\":499.90}");
     }

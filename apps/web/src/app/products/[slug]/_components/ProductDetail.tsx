@@ -7,13 +7,14 @@ import type { Product } from '@festpage/types';
 import { Badge } from '@festpage/ui';
 import { useT } from '@/i18n';
 import { fetchProduct } from '@/lib/api';
+import { localizeProduct } from '@/lib/localizeProduct';
 
 export function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t, locale } = useT();
   const p = t.product;
   const priceLocale = locale === 'ca' ? 'ca-ES' : 'es-ES';
-  const [product, setProduct] = useState<Product | null>(null);
+  const [fetched, setFetched] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [isNotFound, setIsNotFound] = useState(false);
 
@@ -21,7 +22,7 @@ export function ProductDetail() {
     fetchProduct(slug)
       .then((data) => {
         if (!data) setIsNotFound(true);
-        else setProduct(data);
+        else setFetched(data);
       })
       .catch(() => setIsNotFound(true))
       .finally(() => setLoading(false));
@@ -43,7 +44,9 @@ export function ProductDetail() {
     );
   }
 
-  if (isNotFound || !product) notFound();
+  if (isNotFound || !fetched) notFound();
+
+  const product = localizeProduct(fetched, locale);
 
   const images = product.images;
   const mainImage = images[0];

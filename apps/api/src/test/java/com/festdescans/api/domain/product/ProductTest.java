@@ -8,6 +8,7 @@ import com.festdescans.api.domain.shared.NotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
@@ -149,5 +150,63 @@ class ProductTest {
         assertThatThrownBy(() -> p.withImagesOrdered(List.of("a", "b", "x"), T1))
                 .isInstanceOf(InvalidDataException.class);
         assertThatThrownBy(() -> p.withImagesOrdered(null, T1)).isInstanceOf(InvalidDataException.class);
+    }
+
+    private ProductDraft draftWith(Map<String, ProductTranslation> translations) {
+        return new ProductDraft("Colchón", "colchon", "Firme", new BigDecimal("100"), ProductCategory.MATTRESS, false,
+                null, translations);
+    }
+
+    @Test
+    void createsAProductWithItsCatalanTranslation() {
+        Product p = Product.create(draftWith(Map.of("ca", new ProductTranslation(" Matalàs ", "Ferm"))), "p1", ids, T0);
+
+        assertThat(p.name()).isEqualTo("Colchón");
+        assertThat(p.translations()).containsExactly(Map.entry("ca", new ProductTranslation("Matalàs", "Ferm")));
+        assertThat(Product.create(draftWith(null), "p2", ids, T0).translations()).isEmpty();
+    }
+
+    @Test
+    void dropsBlankTranslationsAndKeepsPartialOnes() {
+        assertThat(Product.create(draftWith(Map.of("ca", new ProductTranslation(" ", ""))), "p1", ids, T0)
+                .translations()).isEmpty();
+        assertThat(Product.create(draftWith(Map.of("ca", new ProductTranslation(null, "Només descripció"))), "p1",
+                ids, T0).translations().get("ca")).isEqualTo(new ProductTranslation(null, "Només descripció"));
+    }
+
+    @Test
+    void rejectsUnsupportedLanguagesAndInvalidNames() {
+        assertThatThrownBy(() -> Product.create(draftWith(Map.of("en", new ProductTranslation("Mattress", null))),
+                "p1", ids, T0)).isInstanceOf(InvalidDataException.class);
+        assertThatThrownBy(() -> Product.create(draftWith(Map.of("es", new ProductTranslation("Colchón", null))),
+                "p1", ids, T0)).as("Spanish is the base text, not a translation")
+                .isInstanceOf(InvalidDataException.class);
+        assertThatThrownBy(() -> Product.create(draftWith(Map.of("ca", new ProductTranslation("M", null))), "p1",
+                ids, T0)).isInstanceOf(InvalidDataException.class);
+    }
+
+    @Test
+    void updateReplacesTranslationsOnlyWhenGiven() {
+        Product p = Product.create(draftWith(Map.of("ca", new ProductTranslation("Matalàs", "Ferm"))), "p1", ids, T0);
+
+        assertThat(p.update(new ProductChanges("Colchón nuevo", null, null, null, null, null, null), ids, T1)
+                .translations()).containsKey("ca");
+        assertThat(p.update(new ProductChanges(null, null, null, null, null, null, null, Map.of()), ids, T1)
+                .translations()).isEmpty();
+        assertThat(p.update(new ProductChanges(null, null, null, null, null, null, null,
+                Map.of("ca", new ProductTranslation("Matalàs nou", null))), ids, T1).translations().get("ca"))
+                .isEqualTo(new ProductTranslation("Matalàs nou", null));
+    }
+
+    @Test
+    void imageChangesKeepTheTranslations() {
+        Product p = Product.create(draftWith(Map.of("ca", new ProductTranslation("Matalàs", null))), "p1", ids, T0)
+                .withImageAdded("i1", "u1", null, T1)
+                .withImageAdded("i2", "u2", null, T1);
+
+        assertThat(p.translations()).containsKey("ca");
+        assertThat(p.withImagesOrdered(List.of("i2", "i1"), T1).translations()).containsKey("ca");
+        assertThat(p.withImageRemoved("i1", T1).translations()).containsKey("ca");
+        assertThat(p.withFirstImageOnly().translations()).containsKey("ca");
     }
 }

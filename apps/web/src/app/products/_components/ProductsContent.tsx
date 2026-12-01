@@ -5,10 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import { ProductCard } from '@festpage/ui';
 import type { Product, ProductCategory } from '@festpage/types';
 import { useT } from '@/i18n';
+import { localizeProduct } from '@/lib/localizeProduct';
 import { fetchProducts } from '@/lib/api';
 
 export function ProductsContent() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const p = t.products;
   const searchParams = useSearchParams();
   const activeCategory = searchParams.get('category') ?? '';
@@ -61,7 +62,7 @@ export function ProductsContent() {
       ) : products.length > 0 ? (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {products.map((product) => (
-            <ProductCard key={product.id} product={product} href={`/products/${product.slug}`} />
+            <ProductCard key={product.id} product={localizeProduct(product, locale)} href={`/products/${product.slug}`} />
           ))}
         </div>
       ) : (

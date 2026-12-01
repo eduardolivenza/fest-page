@@ -74,12 +74,15 @@ class FestPageApplicationTest {
         MvcTestResult created = mvc.post().uri("/api/admin/products").header("Authorization", bearer)
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"name":"Matalàs Test","slug":"matalas-test","price":300,"category":"MATTRESS","featured":true,
+                         "translations":{"ca":{"name":"Matalàs de prova","description":"Descripció"}},
                          "sizes":[{"width":150,"length":190,"price":350},{"width":90,"length":190,"price":300}]}""")
                 .exchange();
         assertThat(created).hasStatus(201).bodyJson().extractingPath("$.id").asString().matches("^c[0-9a-z]{24}$");
         String productId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
         assertThat(mvc.get().uri("/api/products/matalas-test")).bodyJson().extractingPath("$.sizes[*].width")
                 .asArray().containsExactly(90, 150);
+        assertThat(mvc.get().uri("/api/products/matalas-test")).bodyJson().extractingPath("$.translations.ca.name")
+                .isEqualTo("Matalàs de prova");
 
         // Upload a picture: written under MEDIA_DIR, stored as a URL, served back at /media with a long cache.
         byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3};

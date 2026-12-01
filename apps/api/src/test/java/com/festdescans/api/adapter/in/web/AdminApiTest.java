@@ -234,6 +234,38 @@ class AdminApiTest extends WebTestBase {
         }
 
         @Test
+        void createsAndUpdatesTranslations() {
+            MvcTestResult created = post("""
+                    {"name":"Almohada","slug":"almohada","price":49.99,"category":"PILLOW",
+                     "translations":{"ca":{"name":"Coixí","description":"Viscoelàstic"}}}""");
+
+            assertThat(created).hasStatus(201).bodyJson().isLenientlyEqualTo("""
+                    {"name":"Almohada","translations":{"ca":{"name":"Coixí","description":"Viscoelàstic"}}}""");
+            String id = db.products.values().iterator().next().id();
+
+            assertThat(mvc.put().uri("/api/admin/products/" + id).header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"price\":55}")).hasStatusOk().bodyJson()
+                    .extractingPath("$.translations.ca.name").isEqualTo("Coixí");
+            assertThat(mvc.put().uri("/api/admin/products/" + id).header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"translations\":{\"ca\":{\"name\":\"\",\"description\":\"Només text\"}}}"))
+                    .hasStatusOk().bodyJson()
+                    .isLenientlyEqualTo("{\"translations\":{\"ca\":{\"name\":null,\"description\":\"Només text\"}}}");
+            assertThat(mvc.put().uri("/api/admin/products/" + id).header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"translations\":{\"ca\":null}}"))
+                    .hasStatusOk().bodyJson().extractingPath("$.translations").isEqualTo(java.util.Map.of());
+        }
+
+        @Test
+        void rejectsUnsupportedLanguagesAndTooLongNames() {
+            assertThat(post(NEW_PRODUCT.replace("\"sizes\"", "\"translations\":{\"en\":{\"name\":\"Pillow\"}},\"sizes\"")))
+                    .hasStatus(400);
+            assertThat(post(NEW_PRODUCT.replace("\"sizes\"",
+                    "\"translations\":{\"ca\":{\"name\":\"" + "x".repeat(201) + "\"}},\"sizes\""))).hasStatus(400);
+            assertThat(db.products).isEmpty();
+        }
+
+        @Test
         void rejectsADuplicateSlugWith409() {
             db.products.put("p1", Fixtures.product("p1", "coixi", "10"));
 

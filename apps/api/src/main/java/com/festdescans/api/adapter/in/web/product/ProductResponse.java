@@ -4,11 +4,17 @@ import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductCategory;
 import com.festdescans.api.domain.product.ProductImage;
 import com.festdescans.api.domain.product.ProductSize;
+import com.festdescans.api.domain.product.ProductTranslation;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
-/** Product as returned by public and admin endpoints (prices are JSON numbers). */
+/**
+ * Product as returned by public and admin endpoints (prices are JSON numbers). {@code name}/{@code description}
+ * are the Spanish text; {@code translations} has the other languages by locale (always present, possibly empty).
+ */
 public record ProductResponse(
         String id,
         String name,
@@ -20,7 +26,15 @@ public record ProductResponse(
         List<Image> images,
         List<Size> sizes,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Map<String, Translation> translations) {
+
+    public record Translation(String name, String description) {
+
+        static Translation from(ProductTranslation t) {
+            return new Translation(t.name(), t.description());
+        }
+    }
 
     public record Image(String id, String url, String alt, int position, String productId) {
 
@@ -39,6 +53,12 @@ public record ProductResponse(
     public static ProductResponse from(Product p) {
         return new ProductResponse(p.id(), p.name(), p.slug(), p.description(), p.price(), p.category(), p.featured(),
                 p.images().stream().map(Image::from).toList(), p.sizes().stream().map(Size::from).toList(),
-                p.createdAt(), p.updatedAt());
+                p.createdAt(), p.updatedAt(), translations(p));
+    }
+
+    private static Map<String, Translation> translations(Product p) {
+        Map<String, Translation> result = new TreeMap<>();
+        p.translations().forEach((locale, t) -> result.put(locale, Translation.from(t)));
+        return result;
     }
 }

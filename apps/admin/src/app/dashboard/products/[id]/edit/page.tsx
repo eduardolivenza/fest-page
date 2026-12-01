@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@festpage/ui';
 import { apiFetch } from '@/lib/api';
+import { translationsFromForm } from '@/lib/productTranslations';
 import { SizesEditor, SIZED_CATEGORIES } from '@/components/SizesEditor';
 import { ProductImagesEditor } from '@/components/ProductImagesEditor';
 import type { Product } from '@festpage/types';
@@ -41,6 +42,7 @@ export default function EditProductPage() {
       price: parseFloat(fd.get('price') as string),
       category,
       featured: fd.get('featured') === 'on',
+      translations: translationsFromForm(fd),
       sizes,
     };
 
@@ -63,11 +65,20 @@ export default function EditProductPage() {
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-6 shadow-xs">
         <div>
-          <label className="block text-sm font-medium text-gray-700" htmlFor="name">Nombre</label>
+          <label className="block text-sm font-medium text-gray-700" htmlFor="name">Nombre (castellano)</label>
           <input
             id="name" name="name" type="text" required defaultValue={product!.name}
             className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 outline-hidden focus:border-brand-blue-500 focus:ring-2 focus:ring-brand-blue-200"
           />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700" htmlFor="name_ca">Nombre (catalán)</label>
+          <input
+            id="name_ca" name="name_ca" type="text" minLength={2} maxLength={200} defaultValue={product!.translations?.ca?.name ?? ''}
+            className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 outline-hidden focus:border-brand-blue-500 focus:ring-2 focus:ring-brand-blue-200"
+          />
+          <p className="mt-1 text-xs text-gray-400">Opcional. Si está vacío, la web en catalán muestra el nombre en castellano.</p>
         </div>
 
         <div>
@@ -102,11 +113,20 @@ export default function EditProductPage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700" htmlFor="description">Descripción</label>
+          <label className="block text-sm font-medium text-gray-700" htmlFor="description">Descripción (castellano)</label>
           <textarea
             id="description" name="description" rows={4} defaultValue={product!.description ?? ''}
             className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 outline-hidden focus:border-brand-blue-500"
           />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700" htmlFor="description_ca">Descripción (catalán)</label>
+          <textarea
+            id="description_ca" name="description_ca" rows={4} defaultValue={product!.translations?.ca?.description ?? ''}
+            className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 outline-hidden focus:border-brand-blue-500"
+          />
+          <p className="mt-1 text-xs text-gray-400">Opcional. Si está vacía, la web en catalán muestra la descripción en castellano.</p>
         </div>
 
         <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
