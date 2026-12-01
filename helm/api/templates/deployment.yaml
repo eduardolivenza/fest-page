@@ -40,6 +40,13 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      securityContext:
+        # The image's "appuser"/"app" (apps/api/Dockerfile): makes the media volume writable by the api.
+        fsGroup: 1001
+      volumes:
+        - name: media
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-media
       containers:
         - name: api
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -76,6 +83,11 @@ spec:
                   name: {{ .Release.Name }}-mail-worker
                   key: MAIL_WORKER_TOKEN
                   optional: true
+            # Product pictures: written to the media volume, served by the api at /media/**.
+            - name: MEDIA_DIR
+              value: /data/media
+            - name: MEDIA_PUBLIC_URL
+              value: {{ .Values.media.publicUrl | quote }}
             - name: WEB_URL
               value: {{ .Values.cors.webUrl | quote }}
             - name: ADMIN_URL
@@ -102,5 +114,8 @@ spec:
               port: {{ .Values.service.port }}
             periodSeconds: 30
             failureThreshold: 3
+          volumeMounts:
+            - name: media
+              mountPath: /data/media
           resources:
             {{- toYaml .Values.resources | nindent 12 }}

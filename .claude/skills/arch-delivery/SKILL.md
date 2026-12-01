@@ -42,6 +42,9 @@ Cross-stage `COPY --from=` sources must be **absolute**. Test files, `vitest.con
 | `MAIL_WORKER_URL` | `helm/api/values.yaml` `mailWorker.url` (`https://mailer.festdescans.com`) |
 | `MAIL_WORKER_TOKEN` | optional Secret `fest-descans-api-mail-worker` (`templates/sealed-mail-worker.yaml`); without it contact messages are not emailed |
 | `WEB_URL`, `ADMIN_URL` (CORS) | `helm/api/values.yaml` `cors.*` |
+| `MEDIA_DIR` (`/data/media`), `MEDIA_PUBLIC_URL` | api chart; `values.yaml` `media.publicUrl` (`https://api.festdescans.com/media`) |
+
+Product pictures live on the PVC `fest-descans-api-media` (`templates/media-pvc.yaml`, local-path, `helm.sh/resource-policy: keep`), mounted at `/data/media` (pod `fsGroup: 1001` = the image's `appuser`). They are **not** in the `pg_dump`: back them up with `kubectl exec -n fest-descans deploy/fest-descans-api -- tar -C /data/media -cf - . > ~/fest-descans-media-$(date +%F).tar` (restore: same with `tar -xf -` and `kubectl exec -i … < file`).
 
 ## Secrets
 

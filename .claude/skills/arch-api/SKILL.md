@@ -18,7 +18,9 @@ com.festdescans.api
   adapter/out/turnstile/   CaptchaVerifier over the JDK HttpClient (plain Java)
   adapter/out/password/    PasswordVerifier: Argon2id PHC hashes with BouncyCastle (plain Java)
   adapter/out/mailworker/  ContactNotifier: emails contact messages through apps/mail-worker (JDK HttpClient, async)
-  FestPageApplication, UseCaseConfiguration (wires services to adapters), TurnstileProperties, MailWorkerProperties
+  adapter/out/filesystem/  ImageStorage: product pictures as files under MEDIA_DIR (the media PVC)
+  FestPageApplication, UseCaseConfiguration (wires services to adapters), TurnstileProperties, MailWorkerProperties,
+  MediaProperties + MediaConfiguration (serves MEDIA_DIR read-only at /media/**)
 src/main/resources         application.yml, db/migration (Flyway)
 ```
 
@@ -33,6 +35,8 @@ src/main/resources         application.yml, db/migration (Flyway)
 | `/api/orders` | `order/OrderController` | `POST /` (customer upsert by email + order priced with current product prices) |
 | `/api/admin/auth` | `auth/AdminAuthController` | `POST /login` → `{ token, user }`, `GET /me` |
 | `/api/admin/products` | `product/AdminProductController` | `GET /`, `GET /{id}`, `POST /`, `PUT /{id}` (partial; `sizes` replaces all), `DELETE /{id}` |
+| `/api/admin/products/{id}/images` | `product/AdminProductImageController` | `POST /` multipart `file` (+ `alt`) → 201 product, `DELETE /{imageId}` → 204, `PUT /order` `{ imageIds }` → product |
+| `/media/**` | `MediaConfiguration` (static resources) | uploaded pictures, `Cache-Control: public, max-age=31536000, immutable`; only when `MEDIA_DIR` is set |
 | `/api/admin/orders` | `order/AdminOrderController` | `GET /` (`?status=`), `PATCH /{id}/status` |
 | `/api/admin/contacts` | `contact/AdminContactController` | `GET /` (`?read=`), `PATCH /{id}/read`, `DELETE /{id}` |
 | `/api/admin/notification-recipients` | `notification/AdminNotificationRecipientController` | `GET /` (plain array, oldest first), `POST /` `{ email }` (lower-cased; 409 if listed), `DELETE /{id}` |
@@ -64,6 +68,12 @@ src/main/resources         application.yml, db/migration (Flyway)
 `ContactService.submitContact` stores the message, then hands it with the addresses of the `NotificationRecipient` table (managed in the admin) to the `ContactNotifier` port. Forwarding never fails the request (the message is already in the back office): errors are logged with the message id and the Worker's error codes only.
 
 The cluster sends no mail itself (home IPs can't deliver email). `MailWorkerContactNotifier` POSTs `{ to, replyTo, subject, text }` with `Authorization: Bearer <MAIL_WORKER_TOKEN>` to `<MAIL_WORKER_URL>/send`, on a virtual thread (the visitor doesn't wait), 10s timeout. The Worker (`apps/mail-worker`, Cloudflare Email Service) sends one email per recipient, From `web@festdescans.com`, Reply-To the visitor; 200 = all sent, 502 = some failed (`failed: [{ to, code }]`, e.g. `E_RECIPIENT_NOT_ALLOWED`: not a verified destination address, the Workers Free plan only delivers to those). Without url + token (32+ chars) startup logs a WARN and nothing is emailed. Subject/body are built in the api (`MailWorkerContactNotifierTest`, local `HttpServer`).
+
+## Product pictures
+
+Uploaded from the admin (`ProductImagesEditor`, downscaled in the browser to 2000 px WebP/JPEG), `POST /api/admin/products/{id}/images`. `ProductService.addImage` checks the product exists and has room (`Product.MAX_IMAGES` = 10), detects the format from the **first bytes** (`ImageFormat`: JPEG, PNG, WebP; never the file name or Content-Type), writes the file through the `ImageStorage` port **outside** the transaction, then appends a `ProductImage` with the public URL in a transaction (and deletes the file again if that fails). Deleting an image or a product deletes its files afterwards, best effort (`ImageStorage.delete` never throws and ignores URLs it did not create, e.g. pictures inserted by hand with an external URL).
+
+`LocalImageStorage` writes `MEDIA_DIR/products/<productId>/<imageId>.<ext>` (temp file + atomic move; keys can't escape the dir) and returns `MEDIA_PUBLIC_URL/products/...`; the DB stores that absolute URL. A new id per upload, so files are immutable and cached for a year (Cloudflare serves most requests). Without `MEDIA_DIR` (+ `MEDIA_PUBLIC_URL`) uploads answer 503 and startup logs a WARN; an unwritable dir fails startup. Limits: `spring.servlet.multipart.max-file-size` 10MB (→ 413). Errors: 415 not an image, 409 too many images, 502 write failed, 503 not configured.
 
 ## CORS
 

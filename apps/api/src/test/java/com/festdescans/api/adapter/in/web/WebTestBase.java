@@ -7,6 +7,7 @@ import com.festdescans.api.application.fakes.Fixtures;
 import com.festdescans.api.application.fakes.InMemoryDatabase;
 import com.festdescans.api.application.fakes.RecordingCaptchaVerifier;
 import com.festdescans.api.application.fakes.RecordingContactNotifier;
+import com.festdescans.api.application.fakes.RecordingImageStorage;
 import com.festdescans.api.application.fakes.SequentialIdGenerator;
 import com.festdescans.api.application.service.AdminAuthService;
 import com.festdescans.api.application.service.ContactService;
@@ -49,6 +50,8 @@ abstract class WebTestBase {
     protected RecordingContactNotifier notifier;
     @Autowired
     protected AdminTokens tokens;
+    @Autowired
+    protected RecordingImageStorage storage;
 
     @BeforeEach
     void resetState() {
@@ -56,6 +59,7 @@ abstract class WebTestBase {
         captcha.reset();
         ids.reset();
         notifier.reset();
+        storage.reset();
     }
 
     protected String adminToken() {
@@ -107,9 +111,14 @@ abstract class WebTestBase {
         }
 
         @Bean
-        ProductService productService(InMemoryDatabase db, SequentialIdGenerator ids, DirectTransactionRunner tx,
-                Clock clock) {
-            return new ProductService(db.productRepository, ids, tx, clock);
+        RecordingImageStorage imageStorage() {
+            return new RecordingImageStorage();
+        }
+
+        @Bean
+        ProductService productService(InMemoryDatabase db, RecordingImageStorage storage, SequentialIdGenerator ids,
+                DirectTransactionRunner tx, Clock clock) {
+            return new ProductService(db.productRepository, storage, ids, tx, clock);
         }
 
         @Bean

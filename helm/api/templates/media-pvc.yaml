@@ -1,0 +1,20 @@
+{{- /*
+Product pictures uploaded from the back office (MEDIA_DIR in the api), served by the api at /media/**.
+Kept when the release is deleted (resource-policy: keep): the pictures are not in the database dump, so losing
+this volume loses them. Back it up together with PostgreSQL (homelab skill fest-descans-postgres).
+*/ -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-media
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.media.persistence.size }}

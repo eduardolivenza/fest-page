@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.festdescans.api.domain.shared.InvalidDataException;
+import com.festdescans.api.domain.shared.NotFoundException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -95,5 +96,58 @@ class ProductTest {
                 List.of(), T0, T0);
 
         assertThat(p.withFirstImageOnly().images()).extracting(ProductImage::id).containsExactly("a");
+    }
+
+    private Product withImages(String... imageIds) {
+        Product p = Product.create(draft("matalas", "100", null), "p1", ids, T0);
+        for (String imageId : imageIds) {
+            p = p.withImageAdded(imageId, "https://media.test/" + imageId + ".jpg", null, T0);
+        }
+        return p;
+    }
+
+    @Test
+    void appendsImagesAfterTheLastOne() {
+        Product p = withImages("a").withImageAdded("b", "https://media.test/b.jpg", "  Vista lateral ", T1);
+
+        assertThat(p.images()).extracting(ProductImage::id).containsExactly("a", "b");
+        assertThat(p.images()).extracting(ProductImage::position).containsExactly(0, 1);
+        assertThat(p.images().get(1).alt()).isEqualTo("Vista lateral");
+        assertThat(p.images().get(1).productId()).isEqualTo("p1");
+        assertThat(p.updatedAt()).isEqualTo(T1);
+        assertThat(withImages().withImageAdded("x", "u", " ", T1).images().getFirst().alt()).isNull();
+    }
+
+    @Test
+    void limitsTheNumberOfImagesAndTheAltLength() {
+        Product full = withImages("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+
+        assertThatThrownBy(full::requireRoomForImage).isInstanceOf(TooManyImagesException.class);
+        assertThatThrownBy(() -> full.withImageAdded("11", "u", null, T1)).isInstanceOf(TooManyImagesException.class);
+        assertThatThrownBy(() -> withImages().withImageAdded("x", "u", "a".repeat(201), T1))
+                .isInstanceOf(InvalidDataException.class);
+    }
+
+    @Test
+    void removesAnImage() {
+        Product p = withImages("a", "b", "c").withImageRemoved("b", T1);
+
+        assertThat(p.images()).extracting(ProductImage::id).containsExactly("a", "c");
+        assertThat(p.updatedAt()).isEqualTo(T1);
+        assertThatThrownBy(() -> p.withImageRemoved("b", T1)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void reordersImagesWhenGivenEveryIdOnce() {
+        Product p = withImages("a", "b", "c").withImagesOrdered(List.of("c", "a", "b"), T1);
+
+        assertThat(p.images()).extracting(ProductImage::id).containsExactly("c", "a", "b");
+        assertThat(p.images()).extracting(ProductImage::position).containsExactly(0, 1, 2);
+        assertThatThrownBy(() -> p.withImagesOrdered(List.of("a", "b"), T1)).isInstanceOf(InvalidDataException.class);
+        assertThatThrownBy(() -> p.withImagesOrdered(List.of("a", "a", "b"), T1))
+                .isInstanceOf(InvalidDataException.class);
+        assertThatThrownBy(() -> p.withImagesOrdered(List.of("a", "b", "x"), T1))
+                .isInstanceOf(InvalidDataException.class);
+        assertThatThrownBy(() -> p.withImagesOrdered(null, T1)).isInstanceOf(InvalidDataException.class);
     }
 }

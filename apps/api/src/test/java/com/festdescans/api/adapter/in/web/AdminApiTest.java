@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.festdescans.api.adapter.out.password.Argon2PasswordHasher;
 import com.festdescans.api.application.fakes.Fixtures;
+import com.festdescans.api.application.port.out.ImageStorageException;
+import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.order.Order;
@@ -12,12 +14,14 @@ import com.festdescans.api.domain.order.OrderItem;
 import com.festdescans.api.domain.order.OrderStatus;
 import com.festdescans.api.domain.order.ProductSummary;
 import com.festdescans.api.domain.product.Product;
+import com.festdescans.api.domain.product.ProductImage;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -276,6 +280,100 @@ class AdminApiTest extends WebTestBase {
             assertThat(mvc.delete().uri("/api/admin/products/p2").header("Authorization", bearer())).hasStatus(409)
                     .bodyJson().isStrictlyEqualTo(
                             "{\"message\":\"No se puede eliminar: el producto tiene pedidos asociados\"}");
+        }
+    }
+
+    @Nested
+    class ProductImages {
+
+        private MvcTestResult upload(String productId, byte[] content) {
+            return mvc.post().uri("/api/admin/products/" + productId + "/images").header("Authorization", bearer())
+                    .multipart().file(new MockMultipartFile("file", "foto.jpg", "image/jpeg", content))
+                    .param("alt", "Vista frontal").exchange();
+        }
+
+        @Test
+        void uploadsAPicture() {
+            db.products.put("p1", Fixtures.product("p1", "a", "10"));
+
+            assertThat(upload("p1", Fixtures.JPEG)).hasStatus(201).bodyJson().isLenientlyEqualTo("""
+                    {"id":"p1","images":[{"id":"id-1","url":"https://media.test/products/p1/id-1.jpg",
+                      "alt":"Vista frontal","position":0,"productId":"p1"}]}""");
+            assertThat(storage.stored()).containsOnlyKeys("products/p1/id-1.jpg");
+            assertThat(db.products.get("p1").images()).hasSize(1);
+        }
+
+        @Test
+        void requiresAnAdminToken() {
+            db.products.put("p1", Fixtures.product("p1", "a", "10"));
+
+            assertThat(mvc.post().uri("/api/admin/products/p1/images").multipart()
+                    .file(new MockMultipartFile("file", "foto.jpg", "image/jpeg", Fixtures.JPEG))).hasStatus(401);
+            assertThat(mvc.delete().uri("/api/admin/products/p1/images/x")).hasStatus(401);
+            assertThat(mvc.put().uri("/api/admin/products/p1/images/order").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"imageIds\":[]}")).hasStatus(401);
+            assertThat(storage.stored()).isEmpty();
+        }
+
+        @Test
+        void rejectsWhatIsNotAPicture() {
+            db.products.put("p1", Fixtures.product("p1", "a", "10"));
+
+            assertThat(upload("p1", "<svg/>".getBytes())).hasStatus(415).bodyJson()
+                    .isStrictlyEqualTo("{\"message\":\"Formato no admitido: usa JPEG, PNG o WebP\"}");
+            assertThat(upload("p1", new byte[0])).hasStatus(400);
+            assertThat(mvc.post().uri("/api/admin/products/p1/images").header("Authorization", bearer()).multipart()
+                    .param("alt", "sense fitxer")).hasStatus(400);
+            assertThat(mvc.post().uri("/api/admin/products/p1/images").header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(415);
+            assertThat(storage.stored()).isEmpty();
+        }
+
+        @Test
+        void mapsMissingProductsFullProductsAndStorageErrors() {
+            assertThat(upload("nope", Fixtures.JPEG)).hasStatus(404);
+
+            db.products.put("p1", Fixtures.product("p1", "a", "10"));
+            for (int i = 0; i < Product.MAX_IMAGES; i++) {
+                assertThat(upload("p1", Fixtures.JPEG)).hasStatus(201);
+            }
+            assertThat(upload("p1", Fixtures.JPEG)).hasStatus(409).bodyJson()
+                    .isStrictlyEqualTo("{\"message\":\"Máximo 10 imágenes por producto\"}");
+
+            db.products.put("p2", Fixtures.product("p2", "b", "10"));
+            storage.failWith(new ImageStorageUnavailableException());
+            assertThat(upload("p2", Fixtures.JPEG)).hasStatus(503);
+            storage.failWith(new ImageStorageException("disk full"));
+            assertThat(upload("p2", Fixtures.JPEG)).hasStatus(502);
+            assertThat(db.products.get("p2").images()).isEmpty();
+        }
+
+        @Test
+        void deletesAPicture() {
+            db.products.put("p1", Fixtures.withImagesAndSizes(Fixtures.product("p1", "a", "10")));
+
+            assertThat(mvc.delete().uri("/api/admin/products/p1/images/img-1").header("Authorization", bearer()))
+                    .hasStatus(204);
+            assertThat(db.products.get("p1").images()).extracting(ProductImage::id).containsExactly("img-2");
+            assertThat(storage.deleted()).containsExactly("/a.jpg");
+            assertThat(mvc.delete().uri("/api/admin/products/p1/images/img-1").header("Authorization", bearer()))
+                    .hasStatus(404);
+        }
+
+        @Test
+        void reordersPictures() {
+            db.products.put("p1", Fixtures.withImagesAndSizes(Fixtures.product("p1", "a", "10")));
+
+            assertThat(mvc.put().uri("/api/admin/products/p1/images/order").header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"imageIds\":[\"img-2\",\"img-1\"]}"))
+                    .hasStatusOk().bodyJson().extractingPath("$.images[*].id").asArray()
+                    .containsExactly("img-2", "img-1");
+            assertThat(mvc.put().uri("/api/admin/products/p1/images/order").header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"imageIds\":[\"img-2\"]}")).hasStatus(400);
+            assertThat(mvc.put().uri("/api/admin/products/p1/images/order").header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(400);
+            assertThat(mvc.put().uri("/api/admin/products/nope/images/order").header("Authorization", bearer())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"imageIds\":[]}")).hasStatus(404);
         }
     }
 

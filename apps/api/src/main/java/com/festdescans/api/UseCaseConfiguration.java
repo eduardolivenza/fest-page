@@ -2,6 +2,7 @@ package com.festdescans.api;
 
 import com.festdescans.api.adapter.out.mailworker.MailWorkerContactNotifier;
 import com.festdescans.api.adapter.out.password.Argon2PasswordHasher;
+import com.festdescans.api.adapter.out.filesystem.LocalImageStorage;
 import com.festdescans.api.adapter.out.turnstile.TurnstileCaptchaVerifier;
 import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.CaptchaVerifier;
@@ -9,6 +10,8 @@ import com.festdescans.api.application.port.out.ContactNotifier;
 import com.festdescans.api.application.port.out.ContactRepository;
 import com.festdescans.api.application.port.out.CustomerRepository;
 import com.festdescans.api.application.port.out.IdGenerator;
+import com.festdescans.api.application.port.out.ImageStorage;
+import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.application.port.out.NotificationRecipientRepository;
 import com.festdescans.api.application.port.out.OrderRepository;
 import com.festdescans.api.application.port.out.PasswordVerifier;
@@ -54,9 +57,29 @@ class UseCaseConfiguration {
         return verifier;
     }
 
+    /** Without MEDIA_DIR and MEDIA_PUBLIC_URL, uploads answer 503; existing pictures (stored as URLs) keep working. */
     @Bean
-    ProductService productService(ProductRepository products, IdGenerator ids, TransactionRunner tx, Clock clock) {
-        return new ProductService(products, ids, tx, clock);
+    ImageStorage imageStorage(MediaProperties media) {
+        if (!media.enabled()) {
+            log.warn("MEDIA_DIR and MEDIA_PUBLIC_URL are not both set: product image uploads are DISABLED");
+            return new ImageStorage() {
+                @Override
+                public String store(String key, byte[] content, String mediaType) {
+                    throw new ImageStorageUnavailableException();
+                }
+
+                @Override
+                public void delete(String url) {
+                }
+            };
+        }
+        return new LocalImageStorage(media.dir(), media.publicUrl());
+    }
+
+    @Bean
+    ProductService productService(ProductRepository products, ImageStorage images, IdGenerator ids,
+            TransactionRunner tx, Clock clock) {
+        return new ProductService(products, images, ids, tx, clock);
     }
 
     /** Without the mail Worker's url and token, messages are stored but not emailed. Sent on virtual threads. */
