@@ -1,6 +1,6 @@
 package com.festdescans.api.adapter.out.password;
 
-import com.festdescans.api.application.port.out.PasswordVerifier;
+import com.festdescans.api.application.port.out.PasswordHasher;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -17,7 +17,7 @@ import org.bouncycastle.crypto.params.Argon2Parameters;
  * {@code m,p,t}, an order Spring Security's Argon2PasswordEncoder does not accept, so the parameters are
  * parsed here in any order.
  */
-public final class Argon2PasswordHasher implements PasswordVerifier {
+public final class Argon2PasswordHasher implements PasswordHasher {
 
     // node-argon2 defaults, so new hashes look like the existing ones.
     private static final int MEMORY_KIB = 65536;
@@ -47,7 +47,8 @@ public final class Argon2PasswordHasher implements PasswordVerifier {
         return MessageDigest.isEqual(actual, phc.hash);
     }
 
-    /** New argon2id hash (used to create admin users and in tests). */
+    /** New argon2id hash. */
+    @Override
     public String hash(String rawPassword) {
         byte[] salt = new byte[SALT_BYTES];
         random.nextBytes(salt);

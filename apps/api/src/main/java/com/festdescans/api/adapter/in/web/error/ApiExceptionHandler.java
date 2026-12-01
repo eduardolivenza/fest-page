@@ -2,6 +2,7 @@ package com.festdescans.api.adapter.in.web.error;
 
 import com.festdescans.api.application.port.in.CaptchaFailedException;
 import com.festdescans.api.application.port.in.InvalidCredentialsException;
+import com.festdescans.api.application.port.in.WrongPasswordException;
 import com.festdescans.api.application.port.out.ImageStorageException;
 import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
@@ -73,6 +74,11 @@ class ApiExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     ResponseEntity<ErrorResponse> invalidCredentials(InvalidCredentialsException e) {
         return status(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+    }
+
+    @ExceptionHandler(WrongPasswordException.class)
+    ResponseEntity<ErrorResponse> wrongPassword(WrongPasswordException e) {
+        return status(HttpStatus.BAD_REQUEST, "La contraseña actual no es correcta");
     }
 
     @ExceptionHandler(CaptchaFailedException.class)

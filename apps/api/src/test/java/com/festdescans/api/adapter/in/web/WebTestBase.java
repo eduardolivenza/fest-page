@@ -146,7 +146,7 @@ abstract class WebTestBase {
 
         @Bean
         AdminAuthService adminAuthService(InMemoryDatabase db, Argon2PasswordHasher passwords) {
-            return new AdminAuthService(db.adminUserRepository, passwords);
+            return new AdminAuthService(db.adminUserRepository, passwords, Clock.systemUTC());
         }
 }
 }

@@ -1,0 +1,90 @@
+'use client';
+
+import { type FormEvent, useState } from 'react';
+import { Button } from '@festpage/ui';
+import { apiFetch } from '@/lib/api';
+
+/** Same limits as the API (AdminPassword). */
+const MIN_PASSWORD_LENGTH = 12;
+const MAX_PASSWORD_LENGTH = 128;
+
+const INPUT =
+  'mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 outline-hidden focus:border-brand-blue-500 focus:ring-2 focus:ring-brand-blue-200';
+
+export default function AccountPage() {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const currentPassword = fd.get('currentPassword') as string;
+    const newPassword = fd.get('newPassword') as string;
+    setError('');
+    setDone(false);
+
+    if (newPassword !== fd.get('confirmPassword')) {
+      setError('Las contraseñas nuevas no coinciden');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setError('La contraseña nueva debe ser distinta de la actual');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await apiFetch('/api/admin/auth/password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      form.reset();
+      setDone(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo cambiar la contraseña');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-md">
+      <h1 className="font-display text-3xl font-bold text-brand-blue-900">Mi cuenta</h1>
+
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5 rounded-2xl border border-gray-100 bg-white p-6 shadow-xs">
+        <h2 className="text-sm font-medium text-gray-700">Cambiar contraseña</h2>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700" htmlFor="currentPassword">Contraseña actual</label>
+          <input id="currentPassword" name="currentPassword" type="password" required autoComplete="current-password" className={INPUT} />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700" htmlFor="newPassword">Contraseña nueva</label>
+          <input
+            id="newPassword" name="newPassword" type="password" required autoComplete="new-password"
+            minLength={MIN_PASSWORD_LENGTH} maxLength={MAX_PASSWORD_LENGTH} className={INPUT}
+          />
+          <p className="mt-1 text-xs text-gray-400">
+            Mínimo {MIN_PASSWORD_LENGTH} caracteres. Mejor una frase larga o una generada por un gestor de contraseñas.
+          </p>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700" htmlFor="confirmPassword">Repite la contraseña nueva</label>
+          <input
+            id="confirmPassword" name="confirmPassword" type="password" required autoComplete="new-password"
+            minLength={MIN_PASSWORD_LENGTH} maxLength={MAX_PASSWORD_LENGTH} className={INPUT}
+          />
+        </div>
+
+        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+        {done && <p role="status" className="text-sm text-green-700">Contraseña cambiada. Úsala la próxima vez que inicies sesión.</p>}
+
+        <Button type="submit" loading={saving}>Cambiar contraseña</Button>
+      </form>
+    </div>
+  );
+}
