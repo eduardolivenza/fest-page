@@ -26,10 +26,7 @@ public interface ManageProductsUseCase {
      */
     Product updateProduct(String id, ProductChanges changes);
 
-    /**
-     * @throws com.festdescans.api.domain.shared.NotFoundException if there is no such product
-     * @throws com.festdescans.api.domain.product.ProductInUseException if orders refer to it
-     */
+    /** @throws com.festdescans.api.domain.shared.NotFoundException if there is no such product */
     void deleteProduct(String id);
 
     /**

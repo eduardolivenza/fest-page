@@ -103,25 +103,10 @@ class FestPageApplicationTest {
         // Rejected by Spring Security's firewall before it reaches the file handler.
         assertThat(mvc.get().uri("/media/../application.yml")).hasStatus4xxClientError();
 
-        // Place an order: price frozen at order time.
-        MvcTestResult order = mvc.post().uri("/api/orders").contentType(MediaType.APPLICATION_JSON).content("""
-                {"customerName":"Joan","customerEmail":"joan@example.com",
-                 "items":[{"productId":"%s","quantity":2}]}""".formatted(productId)).exchange();
-        assertThat(order).hasStatus(201).bodyJson().extractingPath("$.items[0].unitPrice").isEqualTo(300.0);
-        String orderId = JsonPath.read(order.getResponse().getContentAsString(), "$.id");
-
-        mvc.put().uri("/api/admin/products/" + productId).header("Authorization", bearer)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"price\":999}").exchange();
-        assertThat(mvc.get().uri("/api/admin/orders").header("Authorization", bearer)).hasStatusOk().bodyJson()
-                .isLenientlyEqualTo("""
-                        {"total":1,"data":[{"status":"PENDING","customer":{"email":"joan@example.com"},
-                         "items":[{"unitPrice":300.00,"product":{"name":"Matalàs Test","price":999.00}}]}]}""");
-        assertThat(mvc.patch().uri("/api/admin/orders/" + orderId + "/status").header("Authorization", bearer)
-                .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"DELIVERED\"}")).hasStatusOk();
-
-        // A product with orders cannot be deleted.
+        // Deleting the product also removes its picture from the database.
         assertThat(mvc.delete().uri("/api/admin/products/" + productId).header("Authorization", bearer))
-                .hasStatus(409);
+                .hasStatus(204);
+        assertThat(mvc.get().uri("/api/products/matalas-test")).hasStatus(404);
 
         // Contact form (Turnstile not configured here) and the back-office inbox.
         assertThat(mvc.post().uri("/api/contacts").contentType(MediaType.APPLICATION_JSON).content("""

@@ -11,10 +11,6 @@ import com.festdescans.api.application.fakes.MutableClock;
 import com.festdescans.api.application.fakes.RecordingImageStorage;
 import com.festdescans.api.application.fakes.SequentialIdGenerator;
 import com.festdescans.api.application.port.out.ImageStorageException;
-import com.festdescans.api.domain.order.Order;
-import com.festdescans.api.domain.order.OrderItem;
-import com.festdescans.api.domain.order.OrderStatus;
-import com.festdescans.api.domain.order.ProductSummary;
 import com.festdescans.api.domain.product.NewProductImage;
 import com.festdescans.api.domain.product.NewProductSize;
 import com.festdescans.api.domain.product.Product;
@@ -22,7 +18,6 @@ import com.festdescans.api.domain.product.ProductCategory;
 import com.festdescans.api.domain.product.ProductChanges;
 import com.festdescans.api.domain.product.ProductDraft;
 import com.festdescans.api.domain.product.ProductFilter;
-import com.festdescans.api.domain.product.ProductInUseException;
 import com.festdescans.api.domain.product.ProductImage;
 import com.festdescans.api.domain.product.SlugAlreadyUsedException;
 import com.festdescans.api.domain.product.TooManyImagesException;
@@ -117,18 +112,13 @@ class ProductServiceTest {
     }
 
     @Test
-    void deletesAProductUnlessOrdersReferToIt() {
+    void deletesAProduct() {
         db.products.put("p1", Fixtures.product("p1", "a", "10"));
         db.products.put("p2", Fixtures.product("p2", "b", "10"));
-        db.customers.put("cu1", Fixtures.customer("cu1", "joan@example.com"));
-        db.orders.put("o1", new Order("o1", db.customers.get("cu1"),
-                List.of(new OrderItem("i1", "o1", new ProductSummary("p2", "b", BigDecimal.TEN), 1, BigDecimal.TEN)),
-                OrderStatus.PENDING, null, T0, T0));
 
         service.deleteProduct("p1");
 
-        assertThat(db.products).doesNotContainKey("p1");
-        assertThatThrownBy(() -> service.deleteProduct("p2")).isInstanceOf(ProductInUseException.class);
+        assertThat(db.products).containsOnlyKeys("p2");
         assertThatThrownBy(() -> service.deleteProduct("p1")).isInstanceOf(NotFoundException.class);
     }
 

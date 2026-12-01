@@ -9,8 +9,6 @@ import com.festdescans.api.application.port.in.WrongPasswordException;
 import com.festdescans.api.application.port.out.ImageStorageException;
 import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
-import com.festdescans.api.domain.order.UnknownProductsException;
-import com.festdescans.api.domain.product.ProductInUseException;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.SlugAlreadyUsedException;
 import com.festdescans.api.domain.product.TooManyImagesException;
@@ -69,11 +67,6 @@ class ApiExceptionHandler {
         return status(HttpStatus.BAD_REQUEST, INVALID_DATA);
     }
 
-    @ExceptionHandler(UnknownProductsException.class)
-    ResponseEntity<ErrorResponse> unknownProducts(UnknownProductsException e) {
-        return status(HttpStatus.BAD_REQUEST, "One or more products not found");
-    }
-
     @ExceptionHandler(InvalidCredentialsException.class)
     ResponseEntity<ErrorResponse> invalidCredentials(InvalidCredentialsException e) {
         return status(HttpStatus.UNAUTHORIZED, "Invalid credentials");
@@ -111,11 +104,6 @@ class ApiExceptionHandler {
     @ExceptionHandler({NotFoundException.class, NoResourceFoundException.class})
     ResponseEntity<ErrorResponse> notFound(Exception e) {
         return status(HttpStatus.NOT_FOUND, "Not found");
-    }
-
-    @ExceptionHandler(ProductInUseException.class)
-    ResponseEntity<ErrorResponse> productInUse(ProductInUseException e) {
-        return status(HttpStatus.CONFLICT, "No se puede eliminar: el producto tiene pedidos asociados");
     }
 
     @ExceptionHandler(SlugAlreadyUsedException.class)

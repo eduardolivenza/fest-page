@@ -3,11 +3,10 @@
 import { useEffect, useState } from 'react';
 import { Card, CardBody } from '@festpage/ui';
 import { apiFetch } from '@/lib/api';
-import type { PaginatedResponse, Order, ContactRequest, Product } from '@festpage/types';
+import type { PaginatedResponse, ContactRequest, Product } from '@festpage/types';
 
 interface Stats {
   totalProducts: number;
-  pendingOrders: number;
   unreadContacts: number;
 }
 
@@ -16,14 +15,12 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function load() {
-      const [products, orders, contacts] = await Promise.all([
+      const [products, contacts] = await Promise.all([
         apiFetch<PaginatedResponse<Product>>('/api/admin/products?pageSize=1'),
-        apiFetch<PaginatedResponse<Order>>('/api/admin/orders?status=PENDING&pageSize=1'),
         apiFetch<PaginatedResponse<ContactRequest>>('/api/admin/contacts?read=false&pageSize=1'),
       ]);
       setStats({
         totalProducts: products.total,
-        pendingOrders: orders.total,
         unreadContacts: contacts.total,
       });
     }
@@ -32,14 +29,13 @@ export default function DashboardPage() {
 
   const tiles = [
     { label: 'Productos', value: stats?.totalProducts, icon: '📦', href: '/dashboard/products' },
-    { label: 'Pedidos pendientes', value: stats?.pendingOrders, icon: '🛒', href: '/dashboard/orders' },
     { label: 'Contactos sin leer', value: stats?.unreadContacts, icon: '✉️', href: '/dashboard/contacts' },
   ];
 
   return (
     <div>
       <h1 className="font-display text-3xl font-bold text-brand-blue-900">Resumen</h1>
-      <div className="mt-6 grid gap-5 sm:grid-cols-3">
+      <div className="mt-6 grid gap-5 sm:grid-cols-2">
         {tiles.map((tile) => (
           <a key={tile.label} href={tile.href}>
             <Card className="hover:border-brand-blue-200 hover:shadow-md transition-all">

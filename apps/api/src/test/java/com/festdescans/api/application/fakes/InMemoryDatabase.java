@@ -2,20 +2,14 @@ package com.festdescans.api.application.fakes;
 
 import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.ContactRepository;
-import com.festdescans.api.application.port.out.CustomerRepository;
 import com.festdescans.api.application.port.out.NotificationRecipientRepository;
-import com.festdescans.api.application.port.out.OrderRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.contact.ContactRequest;
 import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
-import com.festdescans.api.domain.order.Customer;
-import com.festdescans.api.domain.order.Order;
-import com.festdescans.api.domain.order.OrderStatus;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductFilter;
-import com.festdescans.api.domain.product.ProductInUseException;
 import com.festdescans.api.domain.shared.Page;
 import com.festdescans.api.domain.shared.PageRequest;
 import java.util.Collection;
@@ -23,7 +17,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 
@@ -34,23 +27,17 @@ import java.util.function.Predicate;
 public final class InMemoryDatabase {
 
     public final Map<String, Product> products = new LinkedHashMap<>();
-    public final Map<String, Customer> customers = new LinkedHashMap<>();
-    public final Map<String, Order> orders = new LinkedHashMap<>();
     public final Map<String, ContactRequest> contacts = new LinkedHashMap<>();
     public final Map<String, AdminUser> admins = new LinkedHashMap<>();
     public final Map<String, NotificationRecipient> recipients = new LinkedHashMap<>();
 
     public final ProductRepository productRepository = new Products();
-    public final CustomerRepository customerRepository = new Customers();
-    public final OrderRepository orderRepository = new Orders();
     public final ContactRepository contactRepository = new Contacts();
     public final AdminUserRepository adminUserRepository = new Admins();
     public final NotificationRecipientRepository recipientRepository = new Recipients();
 
     public void clear() {
         products.clear();
-        customers.clear();
-        orders.clear();
         contacts.clear();
         admins.clear();
         recipients.clear();
@@ -97,11 +84,6 @@ public final class InMemoryDatabase {
         }
 
         @Override
-        public List<Product> findAllById(Collection<String> ids) {
-            return products.values().stream().filter(p -> ids.contains(p.id())).toList();
-        }
-
-        @Override
         public Product save(Product product) {
             products.put(product.id(), product);
             return product;
@@ -109,52 +91,7 @@ public final class InMemoryDatabase {
 
         @Override
         public boolean deleteById(String id) {
-            if (!products.containsKey(id)) {
-                return false;
-            }
-            boolean ordered = orders.values().stream()
-                    .flatMap(o -> o.items().stream())
-                    .anyMatch(i -> i.product().id().equals(id));
-            if (ordered) {
-                throw new ProductInUseException(id);
-            }
-            products.remove(id);
-            return true;
-        }
-    }
-
-    private final class Customers implements CustomerRepository {
-
-        @Override
-        public Optional<Customer> findByEmail(String email) {
-            return customers.values().stream().filter(c -> c.email().equals(email)).findFirst();
-        }
-
-        @Override
-        public Customer save(Customer customer) {
-            customers.put(customer.id(), customer);
-            return customer;
-        }
-    }
-
-    private final class Orders implements OrderRepository {
-
-        @Override
-        public Page<Order> findPage(OrderStatus status, PageRequest page) {
-            return page(orders.values(), o -> status == null || o.status() == status,
-                    Comparator.comparing(Order::createdAt).reversed(), page);
-        }
-
-        @Override
-        public Optional<Order> findById(String id) {
-            return Optional.ofNullable(orders.get(id));
-        }
-
-        @Override
-        public Order save(Order order) {
-            Objects.requireNonNull(customers.get(order.customer().id()), "customer must exist (foreign key)");
-            orders.put(order.id(), order);
-            return order;
+            return products.remove(id) != null;
         }
     }
 

@@ -9,14 +9,8 @@ import com.festdescans.api.application.port.out.ImageStorageException;
 import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.notification.NotificationRecipient;
-import com.festdescans.api.domain.order.Order;
-import com.festdescans.api.domain.order.OrderItem;
-import com.festdescans.api.domain.order.OrderStatus;
-import com.festdescans.api.domain.order.ProductSummary;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductImage;
-import java.math.BigDecimal;
-import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -468,19 +462,11 @@ class AdminApiTest extends WebTestBase {
         }
 
         @Test
-        void deletesAProductUnlessItHasOrders() {
+        void deletesAProduct() {
             db.products.put("p1", Fixtures.product("p1", "a", "10"));
-            db.products.put("p2", Fixtures.product("p2", "b", "10"));
-            db.customers.put("cu1", Fixtures.customer("cu1", "joan@example.com"));
-            db.orders.put("o1", new Order("o1", db.customers.get("cu1"),
-                    List.of(new OrderItem("i1", "o1", new ProductSummary("p2", "b", BigDecimal.TEN), 1, BigDecimal.TEN)),
-                    OrderStatus.PENDING, null, T0, T0));
 
             assertThat(mvc.delete().uri("/api/admin/products/p1").header("Authorization", bearer())).hasStatus(204);
             assertThat(mvc.delete().uri("/api/admin/products/p1").header("Authorization", bearer())).hasStatus(404);
-            assertThat(mvc.delete().uri("/api/admin/products/p2").header("Authorization", bearer())).hasStatus(409)
-                    .bodyJson().isStrictlyEqualTo(
-                            "{\"message\":\"No se puede eliminar: el producto tiene pedidos asociados\"}");
         }
     }
 
@@ -575,55 +561,6 @@ class AdminApiTest extends WebTestBase {
                     .contentType(MediaType.APPLICATION_JSON).content("{}")).hasStatus(400);
             assertThat(mvc.put().uri("/api/admin/products/nope/images/order").header("Authorization", bearer())
                     .contentType(MediaType.APPLICATION_JSON).content("{\"imageIds\":[]}")).hasStatus(404);
-        }
-    }
-
-    @Nested
-    class Orders {
-
-        private void seedOrder() {
-            db.products.put("p1", Fixtures.product("p1", "a", "120.00"));
-            db.customers.put("cu1", Fixtures.customer("cu1", "joan@example.com"));
-            db.orders.put("o1", new Order("o1", db.customers.get("cu1"),
-                    List.of(new OrderItem("i1", "o1", new ProductSummary("p1", "Product p1", new BigDecimal("120.00")),
-                            2, new BigDecimal("110.00"))),
-                    OrderStatus.PENDING, "Matí", T0, T0));
-        }
-
-        @Test
-        void listsOrdersWithCustomerAndProducts() {
-            seedOrder();
-
-            MvcTestResult res = mvc.get().uri("/api/admin/orders").header("Authorization", bearer()).exchange();
-
-            assertThat(res).hasStatusOk().bodyJson().isLenientlyEqualTo("""
-                    {"total":1,"data":[{"id":"o1","customerId":"cu1","status":"PENDING","notes":"Matí",
-                      "customer":{"id":"cu1","email":"joan@example.com"},
-                      "items":[{"id":"i1","orderId":"o1","productId":"p1","quantity":2,"unitPrice":110.00,
-                                "product":{"id":"p1","name":"Product p1","price":120.00}}]}]}""");
-            assertThat(mvc.get().uri("/api/admin/orders?status=CONFIRMED").header("Authorization", bearer()))
-                    .bodyJson().extractingPath("$.total").isEqualTo(0);
-        }
-
-        @Test
-        void changesTheStatus() {
-            seedOrder();
-
-            assertThat(mvc.patch().uri("/api/admin/orders/o1/status").header("Authorization", bearer())
-                    .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONFIRMED\"}"))
-                    .hasStatusOk().bodyJson().isLenientlyEqualTo("{\"id\":\"o1\",\"status\":\"CONFIRMED\"}");
-            assertThat(db.orders.get("o1").status()).isEqualTo(OrderStatus.CONFIRMED);
-        }
-
-        @Test
-        void rejectsAnInvalidStatusAndAMissingOrder() {
-            seedOrder();
-
-            assertThat(mvc.patch().uri("/api/admin/orders/o1/status").header("Authorization", bearer())
-                    .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"SHIPPED\"}"))
-                    .hasStatus(400).bodyJson().isStrictlyEqualTo("{\"message\":\"Invalid status\"}");
-            assertThat(mvc.patch().uri("/api/admin/orders/nope/status").header("Authorization", bearer())
-                    .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONFIRMED\"}")).hasStatus(404);
         }
     }
 }

@@ -9,25 +9,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.ContactRepository;
-import com.festdescans.api.application.port.out.CustomerRepository;
 import com.festdescans.api.application.port.out.IdGenerator;
 import com.festdescans.api.application.port.out.NotificationRecipientRepository;
-import com.festdescans.api.application.port.out.OrderRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.application.port.out.TransactionRunner;
 import com.festdescans.api.domain.contact.ContactRequest;
 import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
-import com.festdescans.api.domain.order.Customer;
-import com.festdescans.api.domain.order.Order;
-import com.festdescans.api.domain.order.OrderItem;
-import com.festdescans.api.domain.order.OrderStatus;
-import com.festdescans.api.domain.order.ProductSummary;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductCategory;
 import com.festdescans.api.domain.product.ProductFilter;
 import com.festdescans.api.domain.product.ProductImage;
-import com.festdescans.api.domain.product.ProductInUseException;
 import com.festdescans.api.domain.product.ProductSize;
 import com.festdescans.api.domain.shared.Page;
 import com.festdescans.api.domain.shared.PageRequest;
@@ -61,8 +53,6 @@ class PersistenceAdaptersTest {
     }
 
     @Autowired ProductRepository products;
-    @Autowired CustomerRepository customers;
-    @Autowired OrderRepository orders;
     @Autowired ContactRepository contacts;
     @Autowired AdminUserRepository admins;
     @Autowired NotificationRecipientRepository recipients;
@@ -73,7 +63,7 @@ class PersistenceAdaptersTest {
     @BeforeEach
     void emptyTables() {
         jdbc.sql("""
-                truncate "OrderItem", "Order", "Customer", "ProductSize", "ProductImage", "Product",
+                truncate "ProductSize", "ProductImage", "Product",
                          "ContactRequest", "AdminUser", "NotificationRecipient" cascade""").update();
     }
 
@@ -177,41 +167,12 @@ class PersistenceAdaptersTest {
     }
 
     @Test
-    void ordersReferenceCustomersAndProductsAndBlockProductDeletion() {
+    void deletesAProductWithItsImagesAndSizes() {
         products.save(product("p1", ProductCategory.BED, false, T0, List.of()));
-        products.save(product("p2", ProductCategory.BED, false, T0, List.of()));
-        Customer customer = customers.save(new Customer("cu1", "Joan", "joan@example.com", null, T0, T0));
-        ProductSummary p1 = new ProductSummary("p1", "Product p1", new BigDecimal("499.90"));
 
-        Order saved = orders.save(new Order("o1", customer,
-                List.of(new OrderItem("i1", "o1", p1, 2, new BigDecimal("450.00"))), OrderStatus.PENDING, "Matí", T0, T0));
-
-        assertThat(saved.customer().email()).isEqualTo("joan@example.com");
-        assertThat(saved.items()).singleElement().satisfies(item -> {
-            assertThat(item.product().name()).isEqualTo("Product p1");
-            assertThat(item.unitPrice()).isEqualByComparingTo("450.00");
-        });
-
-        orders.save(saved.changeStatus(OrderStatus.CONFIRMED, T0.plusSeconds(60)));
-        assertThat(orders.findPage(OrderStatus.CONFIRMED, new PageRequest(1, 20)).data()).extracting(Order::id)
-                .containsExactly("o1");
-        assertThat(orders.findPage(OrderStatus.PENDING, new PageRequest(1, 20)).total()).isZero();
-        assertThat(orders.findPage(null, new PageRequest(1, 20)).total()).isEqualTo(1);
-
-        assertThatThrownBy(() -> products.deleteById("p1")).isInstanceOf(ProductInUseException.class);
-        assertThat(products.deleteById("p2")).isTrue();
-        assertThat(products.deleteById("p2")).isFalse();
-    }
-
-    @Test
-    void customersAreFoundByEmailAndUpdatedInPlace() {
-        customers.save(new Customer("cu1", "Joan", "joan@example.com", null, T0, T0));
-        customers.save(new Customer("cu1", "Joan B", "joan@example.com", "600", T0, T0.plusSeconds(1)));
-
-        Customer found = customers.findByEmail("joan@example.com").orElseThrow();
-        assertThat(found.name()).isEqualTo("Joan B");
-        assertThat(found.phone()).isEqualTo("600");
-        assertThat(found.createdAt()).isEqualTo(T0);
+        assertThat(products.deleteById("p1")).isTrue();
+        assertThat(products.deleteById("p1")).isFalse();
+        assertThat(products.findById("p1")).isEmpty();
     }
 
     @Test
@@ -297,11 +258,11 @@ class PersistenceAdaptersTest {
     @Test
     void aFailingTransactionWritesNothing() {
         assertThatThrownBy(() -> tx.inTransaction(() -> {
-            customers.save(new Customer("cu1", "Joan", "joan@example.com", null, T0, T0));
+            contacts.save(new ContactRequest("c1", "Maria", "m@example.com", null, "Hola, voldria info", false, T0));
             throw new IllegalStateException("boom");
         })).hasMessage("boom");
 
-        assertThat(customers.findByEmail("joan@example.com")).isEmpty();
+        assertThat(contacts.findById("c1")).isEmpty();
     }
 
     @Test

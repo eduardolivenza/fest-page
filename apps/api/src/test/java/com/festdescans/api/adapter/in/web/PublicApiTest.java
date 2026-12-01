@@ -10,7 +10,6 @@ import com.festdescans.api.application.fakes.Fixtures;
 import com.festdescans.api.application.fakes.RecordingCaptchaVerifier.Check;
 import com.festdescans.api.domain.contact.ContactRequest;
 import com.festdescans.api.domain.notification.NotificationRecipient;
-import com.festdescans.api.domain.order.Order;
 import com.festdescans.api.domain.product.ProductCategory;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -171,48 +170,6 @@ class PublicApiTest extends WebTestBase {
         void ignoresAStaleAdminTokenOnPublicRoutes() {
             assertThat(mvc.post().uri("/api/contacts").contentType(MediaType.APPLICATION_JSON).content(VALID)
                     .header("Authorization", "Bearer garbage")).hasStatus(201);
-        }
-    }
-
-    @Nested
-    class Orders {
-
-        private static final String ORDER = """
-                {"customerName":"Joan","customerEmail":"joan@example.com","items":[{"productId":"p1","quantity":2}]}""";
-
-        @Test
-        void rejectsAnOrderWithNoItems() {
-            assertThat(postJson("/api/orders", ORDER.replace("[{\"productId\":\"p1\",\"quantity\":2}]", "[]")))
-                    .hasStatus(400);
-        }
-
-        @Test
-        void rejectsAQuantityThatIsNotAPositiveInteger() {
-            assertThat(postJson("/api/orders", ORDER.replace("\"quantity\":2", "\"quantity\":0"))).hasStatus(400);
-            assertThat(postJson("/api/orders", ORDER.replace("\"quantity\":2", "\"quantity\":2.5"))).hasStatus(400);
-            assertThat(postJson("/api/orders", ORDER.replace("\"quantity\":2", "\"quantity\":\"2\""))).hasStatus(400);
-        }
-
-        @Test
-        void rejectsAnOrderForUnknownProducts() {
-            assertThat(postJson("/api/orders", ORDER)).hasStatus(400).bodyJson()
-                    .isStrictlyEqualTo("{\"message\":\"One or more products not found\"}");
-            assertThat(db.orders).isEmpty();
-            assertThat(db.customers).isEmpty();
-        }
-
-        @Test
-        void createsAnOrderUsingTheProductPrice() {
-            db.products.put("p1", Fixtures.product("p1", "matalas", "120.00"));
-
-            MvcTestResult res = postJson("/api/orders", ORDER);
-
-            assertThat(res).hasStatus(201).bodyJson().isLenientlyEqualTo("""
-                    {"status":"PENDING","items":[{"productId":"p1","quantity":2,"unitPrice":120.00}]}""");
-            Order order = db.orders.values().iterator().next();
-            assertThat(res).bodyJson().extractingPath("$.customerId").isEqualTo(order.customer().id());
-            assertThat(order.items().getFirst().unitPrice()).isEqualByComparingTo("120.00");
-            assertThat(db.customers.values()).singleElement().satisfies(c -> assertThat(c.email()).isEqualTo("joan@example.com"));
         }
     }
 

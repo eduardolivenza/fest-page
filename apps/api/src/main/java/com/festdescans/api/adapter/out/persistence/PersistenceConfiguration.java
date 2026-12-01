@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * PostgreSQL adapter. The schema came from Prisma: quoted camelCase identifiers ("Product"."createdAt"),
- * so names are used exactly as written (no snake_case) and always quoted ("Order" is a reserved word).
+ * so names are used exactly as written (no snake_case) and always quoted.
  */
 @Configuration(proxyBeanMethods = false)
 @ComponentScan(basePackageClasses = PersistenceConfiguration.class)

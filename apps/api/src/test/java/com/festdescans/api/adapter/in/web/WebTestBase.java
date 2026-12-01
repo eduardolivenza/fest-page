@@ -14,7 +14,6 @@ import com.festdescans.api.application.service.AdminAuthService;
 import com.festdescans.api.application.service.AdminUserService;
 import com.festdescans.api.application.service.ContactService;
 import com.festdescans.api.application.service.NotificationRecipientService;
-import com.festdescans.api.application.service.OrderService;
 import com.festdescans.api.application.service.ProductService;
 import com.festdescans.api.domain.admin.AdminUser;
 import java.time.Clock;
@@ -144,12 +143,6 @@ abstract class WebTestBase {
         NotificationRecipientService notificationRecipientService(InMemoryDatabase db, SequentialIdGenerator ids,
                 Clock clock) {
             return new NotificationRecipientService(db.recipientRepository, ids, clock);
-        }
-
-        @Bean
-        OrderService orderService(InMemoryDatabase db, SequentialIdGenerator ids, DirectTransactionRunner tx,
-                Clock clock) {
-            return new OrderService(db.orderRepository, db.customerRepository, db.productRepository, ids, tx, clock);
         }
 
         @Bean

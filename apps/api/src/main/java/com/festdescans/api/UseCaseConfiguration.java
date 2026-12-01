@@ -9,12 +9,10 @@ import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.CaptchaVerifier;
 import com.festdescans.api.application.port.out.ContactNotifier;
 import com.festdescans.api.application.port.out.ContactRepository;
-import com.festdescans.api.application.port.out.CustomerRepository;
 import com.festdescans.api.application.port.out.IdGenerator;
 import com.festdescans.api.application.port.out.ImageStorage;
 import com.festdescans.api.application.port.out.ImageStorageUnavailableException;
 import com.festdescans.api.application.port.out.NotificationRecipientRepository;
-import com.festdescans.api.application.port.out.OrderRepository;
 import com.festdescans.api.application.port.out.PasswordHasher;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.application.port.out.TransactionRunner;
@@ -22,7 +20,6 @@ import com.festdescans.api.application.service.AdminAuthService;
 import com.festdescans.api.application.service.AdminUserService;
 import com.festdescans.api.application.service.ContactService;
 import com.festdescans.api.application.service.NotificationRecipientService;
-import com.festdescans.api.application.service.OrderService;
 import com.festdescans.api.application.service.ProductService;
 import java.time.Clock;
 import java.util.concurrent.Executors;
@@ -106,12 +103,6 @@ class UseCaseConfiguration {
     NotificationRecipientService notificationRecipientService(NotificationRecipientRepository recipients,
             IdGenerator ids, Clock clock) {
         return new NotificationRecipientService(recipients, ids, clock);
-    }
-
-    @Bean
-    OrderService orderService(OrderRepository orders, CustomerRepository customers, ProductRepository products,
-            IdGenerator ids, TransactionRunner tx, Clock clock) {
-        return new OrderService(orders, customers, products, ids, tx, clock);
     }
 
     @Bean
