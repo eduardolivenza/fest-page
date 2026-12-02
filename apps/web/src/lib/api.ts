@@ -25,3 +25,19 @@ export async function fetchProduct(slug: string): Promise<Product | null> {
   if (!res.ok) return null;
   return res.json();
 }
+
+/** The API's cap on pageSize for public product lists (ProductController.MAX_PAGE_SIZE). */
+const MAX_PAGE_SIZE = 50;
+
+/** Every published product, page by page. Stops at the first failed page and returns what it has. */
+export async function fetchAllProducts(): Promise<Product[]> {
+  const all: Product[] = [];
+  for (let page = 1; ; page++) {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(MAX_PAGE_SIZE) });
+    const res = await fetch(`${API_URL}/api/products?${params.toString()}`);
+    if (!res.ok) return all;
+    const json: PaginatedResponse<Product> = await res.json();
+    all.push(...json.data);
+    if (page >= json.totalPages || json.data.length === 0) return all;
+  }
+}

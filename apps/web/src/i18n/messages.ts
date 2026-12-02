@@ -123,6 +123,8 @@ export const messages = {
       priceCol: 'Preu',
       cta: 'Demanar informació / Reservar',
       visitStore: 'Visiteu la botiga per provar el producte',
+      /** Search-result description when a product has none; {category} is the category label. */
+      metaFallback: '{category} a Fest Descans, Centre Tècnic del Descans a Valls. Vine a provar-lo a la botiga.',
     },
   },
 
@@ -248,6 +250,7 @@ export const messages = {
       priceCol: 'Precio',
       cta: 'Pedir información / Reservar',
       visitStore: 'Visítanos en tienda para probar el producto',
+      metaFallback: '{category} en Fest Descans, Centro Técnico del Descanso en Valls. Ven a probarlo a la tienda.',
     },
   },
 } as const;

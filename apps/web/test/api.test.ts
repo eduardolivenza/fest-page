@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchFeaturedProducts, fetchProduct, fetchProducts } from '@/lib/api';
+import { fetchAllProducts, fetchFeaturedProducts, fetchProduct, fetchProducts } from '@/lib/api';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -34,5 +34,30 @@ describe('web API helpers', () => {
   it('fetchProduct returns null for an unknown product', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ message: 'Product not found' }, 404)));
     expect(await fetchProduct('nope')).toBeNull();
+  });
+
+  it('fetchAllProducts walks every page at the API maximum page size', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ data: [{ id: 'p1' }], total: 2, page: 1, pageSize: 50, totalPages: 2 }))
+      .mockResolvedValueOnce(json({ data: [{ id: 'p2' }], total: 2, page: 2, pageSize: 50, totalPages: 2 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await fetchAllProducts()).toEqual([{ id: 'p1' }, { id: 'p2' }]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const second = new URL(fetchMock.mock.calls[1]![0], 'http://x');
+    expect(second.searchParams.get('page')).toBe('2');
+    expect(second.searchParams.get('pageSize')).toBe('50');
+  });
+
+  it('fetchAllProducts keeps what it has when a page fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json({ data: [{ id: 'p1' }], total: 60, page: 1, pageSize: 50, totalPages: 2 }))
+        .mockResolvedValueOnce(json({}, 502)),
+    );
+    expect(await fetchAllProducts()).toEqual([{ id: 'p1' }]);
   });
 });
