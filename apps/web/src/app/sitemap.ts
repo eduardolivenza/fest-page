@@ -12,7 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/contact`, changeFrequency: 'yearly', priority: 0.5 },
   ];
   // If the API is down, still serve the fixed pages rather than an error.
-  const products = await fetchAllProducts().catch(() => []);
+  const products = await fetchAllProducts().catch((error: unknown) => {
+    console.warn('sitemap: products unavailable', error);
+    return [];
+  });
   return [
     ...pages,
     ...products.map((p) => ({
