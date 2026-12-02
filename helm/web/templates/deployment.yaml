@@ -54,6 +54,8 @@ spec:
           env:
             - name: NODE_ENV
               value: production
+            - name: API_INTERNAL_URL
+              value: {{ .Values.api.internalUrl | quote }}
           # This server swaps to an HDD during deploys (2026-12-01: I/O wait 97 %, node NotReady): with the default
           # 1 s timeout healthy pods failed their probes and liveness restarted them, which made it worse.
           # The startupProbe gives a slow start 5 minutes; liveness only restarts after 5 minutes without an answer.
