@@ -6,6 +6,7 @@ import { ProductCard } from '@festpage/ui';
 import type { FaqText, Product } from '@festpage/types';
 import { useT } from '@/i18n';
 import { localizeProduct } from '@/lib/localizeProduct';
+import { productCardLabels } from '@/lib/productCardLabels';
 
 /** `featured` and `faqs` are fetched on the server (see ../page.tsx), so they are in the HTML. */
 export function HomeContent({ featured, faqs }: { featured: Product[]; faqs: (FaqText & { id: string })[] }) {
@@ -82,7 +83,7 @@ export function HomeContent({ featured, faqs }: { featured: Product[]; faqs: (Fa
               <div className="relative aspect-[3/4]">
                 <Image
                   src={cat.img}
-                  alt={cat.label}
+                  alt={`${cat.label}: ${cat.sub}`}
                   fill
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
@@ -116,7 +117,12 @@ export function HomeContent({ featured, faqs }: { featured: Product[]; faqs: (Fa
             </div>
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((product) => (
-                <ProductCard key={product.id} product={localizeProduct(product, locale)} href={href(`/products/${product.slug}`)} />
+                <ProductCard
+                  key={product.id}
+                  product={localizeProduct(product, locale)}
+                  href={href(`/products/${product.slug}`)}
+                  labels={productCardLabels(locale)}
+                />
               ))}
             </div>
           </div>
