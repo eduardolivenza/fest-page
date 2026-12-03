@@ -4,6 +4,7 @@ import { ProductCard } from '@festpage/ui';
 import type { Product, ProductCategory } from '@festpage/types';
 import { useT } from '@/i18n';
 import { localizeProduct } from '@/lib/localizeProduct';
+import { productCardLabels } from '@/lib/productCardLabels';
 
 /** The products are fetched on the server (see ../page.tsx), so they are in the HTML. */
 export function ProductsContent({
@@ -48,7 +49,12 @@ export function ProductsContent({
       {products.length > 0 ? (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {products.map((product) => (
-            <ProductCard key={product.id} product={localizeProduct(product, locale)} href={href(`/products/${product.slug}`)} />
+            <ProductCard
+              key={product.id}
+              product={localizeProduct(product, locale)}
+              href={href(`/products/${product.slug}`)}
+              labels={productCardLabels(locale)}
+            />
           ))}
         </div>
       ) : (

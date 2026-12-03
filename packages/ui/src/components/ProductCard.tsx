@@ -1,20 +1,33 @@
 import type { Product } from '@festpage/types';
 import { Badge } from './Badge';
 
+/** The card's own texts. Default: Spanish; the public site passes the page's language. */
+export interface ProductCardLabels {
+  categories: Record<Product['category'], string>;
+  featured: string;
+  /** For the price, e.g. 'ca-ES'. */
+  numberLocale: string;
+}
+
 interface ProductCardProps {
   product: Product;
   onAddToCart?: (product: Product) => void;
   href?: string;
+  labels?: ProductCardLabels;
 }
 
-const categoryLabels: Record<Product['category'], string> = {
-  BED: 'Cama',
-  MATTRESS: 'Colchón',
-  PILLOW: 'Almohada',
-  ACCESSORY: 'Accesorio',
+const SPANISH: ProductCardLabels = {
+  featured: 'Destacado',
+  numberLocale: 'es-ES',
+  categories: {
+    BED: 'Cama',
+    MATTRESS: 'Colchón',
+    PILLOW: 'Almohada',
+    ACCESSORY: 'Accesorio',
+  },
 };
 
-export function ProductCard({ product, onAddToCart, href }: ProductCardProps) {
+export function ProductCard({ product, onAddToCart, href, labels = SPANISH }: ProductCardProps) {
   const firstImage = product.images[0];
 
   return (
@@ -36,7 +49,7 @@ export function ProductCard({ product, onAddToCart, href }: ProductCardProps) {
           )}
           {product.featured && (
             <div className="absolute left-3 top-3">
-              <Badge variant="green">Destacado</Badge>
+              <Badge variant="green">{labels.featured}</Badge>
             </div>
           )}
         </div>
@@ -44,7 +57,7 @@ export function ProductCard({ product, onAddToCart, href }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col p-4">
         <div className="mb-1">
-          <Badge variant="blue">{categoryLabels[product.category]}</Badge>
+          <Badge variant="blue">{labels.categories[product.category]}</Badge>
         </div>
         <h3 className="mt-1 font-display text-lg font-semibold text-brand-blue-900 line-clamp-2">
           <a href={href ?? `/products/${product.id}`}>{product.name}</a>
@@ -54,7 +67,7 @@ export function ProductCard({ product, onAddToCart, href }: ProductCardProps) {
         )}
         <div className="mt-auto flex items-center justify-between pt-4">
           <span className="text-2xl font-bold text-brand-blue-800">
-            {product.price.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+            {product.price.toLocaleString(labels.numberLocale, { style: 'currency', currency: 'EUR' })}
           </span>
           {onAddToCart && (
             <button

@@ -5,6 +5,9 @@ import { expect, test } from '@playwright/test';
 test('the catalogue HTML lists the products', async ({ request }) => {
   const html = await (await request.get('/products')).text();
   expect(html).toContain('Matalàs viscoelàstic d&#x27;alta densitat p1');
+  // The card's labels in the page's language, not the shared component's Spanish default.
+  expect(html).toContain('>Destacat<');
+  expect(html).not.toContain('>Colchón<');
   expect(html).toContain('"@type":"FurnitureStore"');
 });
 
