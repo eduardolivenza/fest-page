@@ -1,7 +1,7 @@
-import type { Product } from '@festpage/types';
+import type { Faq, Product } from '@festpage/types';
 import { localePath } from '@/i18n/locale';
 import { messages } from '@/i18n/messages';
-import { fetchAllProducts } from '@/lib/api';
+import { fetchAllProducts, fetchFaqs } from '@/lib/api';
 import { localizeProduct } from '@/lib/localizeProduct';
 import { SITE_URL } from '@/lib/site';
 import { STORE } from '@/lib/store';
@@ -22,13 +22,28 @@ function productLine(product: Product): string {
   return `- [${p.name}](${SITE_URL}${path}) · [${product.name}](${SITE_URL}${localePath('es', path)}): ${ca.product.categories[p.category]} / ${es.product.categories[p.category]}, ${price}`;
 }
 
+/** Opening hours from STORE, e.g. "Dl–Dv / L–V 10:00–14:00, 16:30–20:00; Ds / S 10:00–14:00". */
+function hours(): string {
+  const ranges = (r: readonly (readonly [string, string])[]) => r.map(([a, b]) => `${a}–${b}`).join(', ');
+  return `Dl–Dv / L–V ${ranges(STORE.hours.weekdays)}; Ds / S ${ranges(STORE.hours.saturday)}; Dg / D tancat / cerrado`;
+}
+
 /** Plain-text summary of the shop for AI assistants (https://llmstxt.org): who, where, when, what. */
 export async function GET(): Promise<Response> {
-  const products = await fetchAllProducts().catch((error: unknown) => {
-    console.warn('llms.txt: products unavailable', error);
-    return [];
-  });
-  const faq = (items: Record<string, { q: string; a: string }>) => Object.values(items).map(({ q, a }) => `- ${q} ${a}`);
+  const [products, faqs] = await Promise.all([
+    fetchAllProducts().catch((error: unknown) => {
+      console.warn('llms.txt: products unavailable', error);
+      return [];
+    }),
+    fetchFaqs().catch((error: unknown): Faq[] => {
+      console.warn('llms.txt: FAQ unavailable', error);
+      return [];
+    }),
+  ]);
+  const faq = (locale: 'ca' | 'es', title: string) =>
+    faqs.length > 0
+      ? [`## ${title}`, '', ...faqs.map((f) => `- ${f[locale].question} ${f[locale].answer.replace(/\s+/g, ' ')}`), '']
+      : [];
 
   const text = [
     `# ${STORE.name}`,
@@ -42,7 +57,7 @@ export async function GET(): Promise<Response> {
     `- Adreça / Dirección: ${STORE.street}, ${STORE.postalCode} ${STORE.locality} (${STORE.region}), Espanya`,
     `- Telèfon / Teléfono: ${STORE.phone}`,
     `- Correu / Email: ${STORE.email}`,
-    `- Horari / Horario: ${ca.home.faq.items.hours.a}`,
+    `- Horari / Horario: ${hours()}`,
     `- Mapa: ${STORE.mapsUrl}`,
     `- Google: ${STORE.googleBusinessUrl}`,
     `- Idiomes / Idiomas: català, castellano`,
@@ -54,14 +69,8 @@ export async function GET(): Promise<Response> {
     `- [Catàleg](${SITE_URL}/products) · [Catálogo](${SITE_URL}/es/products): ${ca.products.metaTitle.toLowerCase()} / ${es.products.metaTitle.toLowerCase()}, amb preus / con precios`,
     `- [Contacte](${SITE_URL}/contact) · [Contacto](${SITE_URL}/es/contact): formulari, mapa i horari / formulario, mapa y horario`,
     '',
-    '## Preguntes freqüents',
-    '',
-    ...faq(ca.home.faq.items),
-    '',
-    '## Preguntas frecuentes',
-    '',
-    ...faq(es.home.faq.items),
-    '',
+    ...faq('ca', ca.home.faq.title),
+    ...faq('es', es.home.faq.title),
     ...(products.length > 0 ? ['## Productes / Productos', '', ...products.map(productLine), ''] : []),
   ].join('\n');
 

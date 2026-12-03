@@ -13,6 +13,7 @@ import com.festdescans.api.application.fakes.SequentialPasswordGenerator;
 import com.festdescans.api.application.service.AdminAuthService;
 import com.festdescans.api.application.service.AdminUserService;
 import com.festdescans.api.application.service.ContactService;
+import com.festdescans.api.application.service.FaqService;
 import com.festdescans.api.application.service.NotificationRecipientService;
 import com.festdescans.api.application.service.ProductService;
 import com.festdescans.api.domain.admin.AdminUser;
@@ -143,6 +144,11 @@ abstract class WebTestBase {
         NotificationRecipientService notificationRecipientService(InMemoryDatabase db, SequentialIdGenerator ids,
                 Clock clock) {
             return new NotificationRecipientService(db.recipientRepository, ids, clock);
+        }
+
+        @Bean
+        FaqService faqService(InMemoryDatabase db, SequentialIdGenerator ids, DirectTransactionRunner tx, Clock clock) {
+            return new FaqService(db.faqRepository, ids, tx, clock);
         }
 
         @Bean

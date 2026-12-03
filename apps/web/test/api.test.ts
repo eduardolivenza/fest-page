@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fetchAllProducts, fetchFeaturedProducts, fetchProduct, fetchProducts } from '@/lib/api';
+import { fetchAllProducts, fetchFaqs, fetchFeaturedProducts, fetchProduct, fetchProducts } from '@/lib/api';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -64,5 +64,14 @@ describe('web API helpers', () => {
         .mockResolvedValueOnce(json({}, 502)),
     );
     expect(await fetchAllProducts()).toEqual([{ id: 'p1' }]);
+  });
+});
+
+describe('fetchFaqs', () => {
+  it('returns the FAQ and throws when the API fails', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json([{ id: 'f1' }])));
+    expect(await fetchFaqs()).toEqual([{ id: 'f1' }]);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ message: 'boom' }, 500)));
+    await expect(fetchFaqs()).rejects.toThrow('500');
   });
 });

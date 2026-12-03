@@ -7,6 +7,7 @@ import com.festdescans.api.adapter.out.persistence.EmbeddedPostgresDatabase;
 import com.festdescans.api.application.port.in.AuthenticateAdminUseCase;
 import com.festdescans.api.application.port.in.BrowseProductsUseCase;
 import com.festdescans.api.application.port.in.ManageContactsUseCase;
+import com.festdescans.api.application.port.in.ManageFaqsUseCase;
 import com.festdescans.api.application.port.in.ManageNotificationRecipientsUseCase;
 import com.festdescans.api.application.port.in.ManageAdminUsersUseCase;
 import com.festdescans.api.application.port.in.ManageProductsUseCase;
@@ -52,7 +53,7 @@ class ApplicationStartupTest {
     @Test
     void wiresEveryUseCase() {
         for (Class<?> useCase : new Class<?>[] {BrowseProductsUseCase.class, ManageProductsUseCase.class,
-                SubmitContactUseCase.class, ManageContactsUseCase.class, ManageNotificationRecipientsUseCase.class,
+                SubmitContactUseCase.class, ManageContactsUseCase.class, ManageNotificationRecipientsUseCase.class, ManageFaqsUseCase.class,
                 AuthenticateAdminUseCase.class, ManageOwnAccountUseCase.class, ManageAdminUsersUseCase.class}) {
             assertThat(context.getBeanProvider(useCase).getIfUnique()).as(useCase.getSimpleName()).isNotNull();
         }

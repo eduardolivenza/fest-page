@@ -2,10 +2,12 @@ package com.festdescans.api.application.fakes;
 
 import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.ContactRepository;
+import com.festdescans.api.application.port.out.FaqRepository;
 import com.festdescans.api.application.port.out.NotificationRecipientRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.contact.ContactRequest;
+import com.festdescans.api.domain.faq.Faq;
 import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
 import com.festdescans.api.domain.product.Product;
@@ -30,17 +32,20 @@ public final class InMemoryDatabase {
     public final Map<String, ContactRequest> contacts = new LinkedHashMap<>();
     public final Map<String, AdminUser> admins = new LinkedHashMap<>();
     public final Map<String, NotificationRecipient> recipients = new LinkedHashMap<>();
+    public final Map<String, Faq> faqs = new LinkedHashMap<>();
 
     public final ProductRepository productRepository = new Products();
     public final ContactRepository contactRepository = new Contacts();
     public final AdminUserRepository adminUserRepository = new Admins();
     public final NotificationRecipientRepository recipientRepository = new Recipients();
+    public final FaqRepository faqRepository = new Faqs();
 
     public void clear() {
         products.clear();
         contacts.clear();
         admins.clear();
         recipients.clear();
+        faqs.clear();
     }
 
     private static <T> Page<T> page(Collection<T> rows, Predicate<T> filter, Comparator<T> order, PageRequest page) {
@@ -147,6 +152,37 @@ public final class InMemoryDatabase {
         @Override
         public boolean deleteById(String id) {
             return recipients.remove(id) != null;
+        }
+    }
+
+    private final class Faqs implements FaqRepository {
+
+        @Override
+        public List<Faq> findAll() {
+            return faqs.values().stream()
+                    .sorted(Comparator.comparingInt(Faq::position).thenComparing(Faq::createdAt))
+                    .toList();
+        }
+
+        @Override
+        public Optional<Faq> findById(String id) {
+            return Optional.ofNullable(faqs.get(id));
+        }
+
+        @Override
+        public Faq save(Faq faq) {
+            faqs.put(faq.id(), faq);
+            return faq;
+        }
+
+        @Override
+        public void saveAll(List<Faq> list) {
+            list.forEach(this::save);
+        }
+
+        @Override
+        public boolean deleteById(String id) {
+            return faqs.remove(id) != null;
         }
     }
 

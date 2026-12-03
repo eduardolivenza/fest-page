@@ -13,6 +13,7 @@ test('the home HTML has the featured products and the FAQ', async ({ request }) 
   expect(html).toContain('href="/products/producto-p1"');
   expect(html).toContain('Botiga de matalassos a Valls');
   expect(html).toContain('"@type":"FAQPage"');
+  expect(html).toContain('"name":"Puc provar els matalassos?"');
 });
 
 test('a product page has the product and its structured data', async ({ request }) => {
@@ -41,7 +42,9 @@ test('the Spanish pages are in Spanish, with their own URL and hreflang', async 
 
   const home = await (await request.get('/es')).text();
   expect(home).toContain('Tienda de colchones en Valls');
-  expect(home).toContain('¿Puedo probar los colchones antes de comprarlos?');
+  // The FAQ comes from the API (edited in the back office), in the page's language.
+  expect(home).toContain('¿Puedo probar los colchones?');
+  expect(home).not.toContain('Puc provar els matalassos?');
 });
 
 test('the Catalan pages keep their URL and point to the Spanish version', async ({ request }) => {

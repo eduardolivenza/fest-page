@@ -51,6 +51,22 @@ export interface ContactRequest {
   createdAt: Date;
 }
 
+/** A question and its answer in one language. */
+export interface FaqText {
+  question: string;
+  answer: string;
+}
+
+/** A question of the public site's FAQ (home page), in Catalan and Spanish; `position` orders them from 0. */
+export interface Faq {
+  id: string;
+  position: number;
+  ca: FaqText;
+  es: FaqText;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 /** Back office: an email address that receives every contact form message. */
 export interface NotificationRecipient {
   id: string;

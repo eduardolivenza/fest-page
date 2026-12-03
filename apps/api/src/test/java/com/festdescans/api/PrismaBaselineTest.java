@@ -45,9 +45,12 @@ class PrismaBaselineTest {
     @Test
     void baselinesTheSchemaAndServesTheExistingData() {
         assertThat(jdbc.sql("select version || ' ' || type from flyway_schema_history").query(String.class).list())
-                .containsExactly("1 BASELINE", "2 SQL", "3 SQL", "4 SQL", "5 SQL"); // add each new V<n> migration here
+                .containsExactly("1 BASELINE", "2 SQL", "3 SQL", "4 SQL", "5 SQL", "6 SQL"); // add each new V<n> migration here
         assertThat(mvc.get().uri("/api/products/matalas")).hasStatusOk().bodyJson()
                 .isLenientlyEqualTo("{\"id\":\"cprod1\",\"name\":\"Matalàs\",\"price\":499.90}");
+        // V6 seeds the FAQ the site showed until then, in both languages and in order.
+        assertThat(mvc.get().uri("/api/faqs")).hasStatusOk().bodyJson().extractingPath("$[*].es.question").asArray()
+                .hasSize(7).startsWith("¿Dónde está la tienda Fest Descans?");
     }
 
     /** What production looks like before the first Java deploy: the V1 schema, created by Prisma. */

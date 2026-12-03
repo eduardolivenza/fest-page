@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Product } from '@festpage/types';
+import type { Faq, Product } from '@festpage/types';
 import { faqJsonLd, productJsonLd, serializeJsonLd, STORE_ID, storeJsonLd } from '@/lib/structuredData';
 import { GET as llmsTxt } from '@/app/llms.txt/route';
 
@@ -19,6 +19,17 @@ const product = (over: Partial<Product> = {}): Product =>
     translations: { ca: { name: 'Matalàs Visco Confort', description: 'Matalàs viscoelàstic de fermesa mitjana.' } },
     ...over,
   }) as Product;
+
+const FAQS = [
+  {
+    id: 'f1',
+    position: 0,
+    ca: { question: 'Puc provar els matalassos?', answer: 'Sí, a la botiga.' },
+    es: { question: '¿Puedo probar los colchones?', answer: 'Sí, en la tienda.' },
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+] as Faq[];
 
 const size = (width: number, length: number, price: number) => ({ id: `${width}`, width, length, price, productId: 'p1' });
 
@@ -64,17 +75,17 @@ describe('structured data', () => {
       category: 'Colchón',
       url: 'https://festdescans.com/es/products/colchon-visco-confort',
     });
-    expect(faqJsonLd('es')['mainEntity']).toContainEqual(
-      expect.objectContaining({ name: '¿Puedo probar los colchones antes de comprarlos?' }),
-    );
+    expect(faqJsonLd('es', FAQS)['mainEntity']).toEqual([
+      { '@type': 'Question', name: '¿Puedo probar los colchones?', acceptedAnswer: { '@type': 'Answer', text: 'Sí, en la tienda.' } },
+    ]);
   });
 
   it('lists every FAQ question with its answer', () => {
-    const faq = faqJsonLd('ca');
+    const faq = faqJsonLd('ca', FAQS);
     expect(faq['@type']).toBe('FAQPage');
-    expect(faq['mainEntity']).toContainEqual(
-      expect.objectContaining({ name: 'Puc provar els matalassos abans de comprar-los?' }),
-    );
+    expect(faq['mainEntity']).toEqual([
+      { '@type': 'Question', name: 'Puc provar els matalassos?', acceptedAnswer: { '@type': 'Answer', text: 'Sí, a la botiga.' } },
+    ]);
   });
 
   it('cannot close the <script> tag it is written in', () => {
@@ -85,18 +96,22 @@ describe('structured data', () => {
 });
 
 describe('llms.txt', () => {
-  it('summarises the shop and lists the products with their price', async () => {
+  it('summarises the shop, the FAQ and the products with their price', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(
+      vi.fn().mockImplementation(async (url: string) =>
         new Response(
-          JSON.stringify({
-            data: [product({ sizes: [size(90, 190, 399), size(150, 190, 699)] })],
-            total: 1,
-            page: 1,
-            pageSize: 50,
-            totalPages: 1,
-          }),
+          JSON.stringify(
+            url.endsWith('/api/faqs')
+              ? FAQS
+              : {
+                  data: [product({ sizes: [size(90, 190, 399), size(150, 190, 699)] })],
+                  total: 1,
+                  page: 1,
+                  pageSize: 50,
+                  totalPages: 1,
+                },
+          ),
         ),
       ),
     );
@@ -106,6 +121,9 @@ describe('llms.txt', () => {
     expect(text).toMatch(/^# Fest Descans\n/);
     expect(text).toContain('Carrer Lluís Homs, 3, 43800 Valls');
     expect(text).toContain('Tienda de colchones en Valls');
+    expect(text).toContain('Horari / Horario: Dl–Dv / L–V 10:00–14:00, 16:30–20:00; Ds / S 10:00–14:00');
+    expect(text).toContain('## Preguntes freqüents\n\n- Puc provar els matalassos? Sí, a la botiga.');
+    expect(text).toContain('## Preguntas frecuentes\n\n- ¿Puedo probar los colchones? Sí, en la tienda.');
     expect(text).toContain(
       '- [Matalàs Visco Confort](https://festdescans.com/products/colchon-visco-confort) · [Colchón Visco Confort](https://festdescans.com/es/products/colchon-visco-confort): Matalàs / Colchón, des de 399,00',
     );
@@ -116,5 +134,6 @@ describe('llms.txt', () => {
     const text = await (await llmsTxt()).text();
     expect(text).toContain('# Fest Descans');
     expect(text).not.toContain('## Productes');
+    expect(text).not.toContain('## Preguntes');
   });
 });

@@ -40,11 +40,17 @@ Helpers in `src/i18n/locale.ts` (server and browser): `localePath(locale, path)`
 ## Texts: single source of truth
 
 All translatable strings live in **one file**, `apps/web/src/i18n/messages.ts`, `messages.ca` / `messages.es`:
-`meta`, `notFound`, `nav`, `footer`, `home` (hero, categories, featured, gallery, about, faq, brandStrip), `contact`,
+`meta`, `notFound`, `nav`, `footer`, `home` (hero, categories, featured, gallery, about, faq title, brandStrip), `contact`,
 `products` (incl. `metaTitle`/`metaDescription`), `product`.
 
 Adding a string: add it to **both** `ca` and `es`. `apps/web/test/messages.test.ts` checks both have exactly the same
 keys and no empty strings (it doesn't look inside arrays: use objects, like `home.faq.items`).
+
+## FAQ content
+
+The FAQ questions and answers are **not** in `messages.ts`: they are in the database (`/api/faqs`, both languages per
+question) and edited in the admin (**Preguntas**). The home page fetches them on the server and passes only the page's
+language to the browser; `faqJsonLd(locale, faqs)` and `llms.txt` use the same data.
 
 ## Product content (names and descriptions)
 

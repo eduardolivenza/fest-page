@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isLocale, localeAlternates } from '@/i18n/locale';
-import { fetchFeaturedProducts } from '@/lib/api';
+import { fetchFaqs, fetchFeaturedProducts } from '@/lib/api';
 import { faqJsonLd } from '@/lib/structuredData';
 import { JsonLd } from '@/components/JsonLd';
 import { HomeContent } from './_components/HomeContent';
@@ -20,15 +20,22 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  // API down: the home page still renders, just without the featured row.
-  const featured = await fetchFeaturedProducts().catch((error: unknown) => {
-    console.warn('home: featured products unavailable', error);
-    return [];
-  });
+  // API down: the home page still renders, just without the featured row and the FAQ.
+  const [featured, faqs] = await Promise.all([
+    fetchFeaturedProducts().catch((error: unknown) => {
+      console.warn('home: featured products unavailable', error);
+      return [];
+    }),
+    fetchFaqs().catch((error: unknown) => {
+      console.warn('home: FAQ unavailable', error);
+      return [];
+    }),
+  ]);
   return (
     <>
-      <JsonLd data={faqJsonLd(locale)} />
-      <HomeContent featured={featured} />
+      {faqs.length > 0 && <JsonLd data={faqJsonLd(locale, faqs)} />}
+      {/* Only this language's texts go to the browser. */}
+      <HomeContent featured={featured} faqs={faqs.map((f) => ({ id: f.id, ...f[locale] }))} />
     </>
   );
 }

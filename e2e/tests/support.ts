@@ -44,6 +44,22 @@ const CONTACTS = [
   { id: 'c2', name: 'Pere', email: 'pere@example.com', phone: null, message: 'Gràcies!', read: true, createdAt: T },
 ];
 const RECIPIENTS = [{ id: 'r1', email: LONG_EMAIL, createdAt: T }];
+const FAQS = [
+  {
+    id: 'f1', position: 0,
+    ca: { question: 'Porteu els matalassos i els llits a domicili, també fora de Valls i de l\'Alt Camp?',
+      answer: 'Sí. Et portem la compra a casa i te la muntem. '.repeat(5).trim() },
+    es: { question: '¿Lleváis los colchones y las camas a domicilio, también fuera de Valls y del Alt Camp?',
+      answer: 'Sí. Te llevamos la compra a casa y te la montamos. '.repeat(5).trim() },
+    createdAt: T, updatedAt: T,
+  },
+  {
+    id: 'f2', position: 1,
+    ca: { question: 'Puc provar els matalassos?', answer: 'Sí, a la botiga.' },
+    es: { question: '¿Puedo probar los colchones?', answer: 'Sí, en la tienda.' },
+    createdAt: T, updatedAt: T,
+  },
+];
 
 /**
  * What the mocked API answers to a request: the fixtures above, or a 404. Used by the browser mock (`mockApi`) and by
@@ -57,6 +73,7 @@ export function apiAnswer(method: string, url: URL): { status: number; body: unk
   if (path === '/api/admin/users') return ok(USERS);
   if (path === '/api/admin/contacts') return ok(page(CONTACTS));
   if (path === '/api/admin/notification-recipients') return ok(RECIPIENTS);
+  if (path === '/api/faqs' || path === '/api/admin/faqs') return ok(FAQS);
   if (path === '/api/admin/products' || path === '/api/products') {
     return ok(page(url.searchParams.get('featured') ? PRODUCTS.filter((x) => x.featured) : PRODUCTS));
   }
