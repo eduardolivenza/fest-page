@@ -25,16 +25,27 @@ describe('sitemap.xml', () => {
 
     expect(entries.map((e) => e.url)).toEqual([
       'https://festdescans.com/',
+      'https://festdescans.com/es',
       'https://festdescans.com/products',
+      'https://festdescans.com/es/products',
       'https://festdescans.com/contact',
+      'https://festdescans.com/es/contact',
       'https://festdescans.com/products/matalas-visco',
+      'https://festdescans.com/es/products/matalas-visco',
     ]);
-    expect(entries[3]!.lastModified).toEqual(new Date('2026-11-20T10:00:00Z'));
+    expect(entries[7]!.lastModified).toEqual(new Date('2026-11-20T10:00:00Z'));
+    // Each entry names both language versions (hreflang).
+    expect(entries[6]!.alternates).toEqual({
+      languages: {
+        ca: 'https://festdescans.com/products/matalas-visco',
+        es: 'https://festdescans.com/es/products/matalas-visco',
+      },
+    });
   });
 
   it('still lists the fixed pages when the API is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
-    expect((await sitemap()).map((e) => e.url)).toHaveLength(3);
+    expect((await sitemap()).map((e) => e.url)).toHaveLength(6);
   });
 });
 

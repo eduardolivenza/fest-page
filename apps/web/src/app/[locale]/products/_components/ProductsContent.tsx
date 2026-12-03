@@ -13,7 +13,7 @@ export function ProductsContent({
   products: Product[];
   activeCategory: ProductCategory | '';
 }) {
-  const { t, locale } = useT();
+  const { t, locale, href } = useT();
   const p = t.products;
 
   const CATEGORIES: Array<{ value: ProductCategory | ''; label: string }> = [
@@ -32,7 +32,7 @@ export function ProductsContent({
         {CATEGORIES.map((cat) => (
           <a
             key={cat.value}
-            href={cat.value ? `/products?category=${cat.value}` : '/products'}
+            href={href(cat.value ? `/products?category=${cat.value}` : '/products')}
             className={[
               'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
               activeCategory === cat.value
@@ -48,7 +48,7 @@ export function ProductsContent({
       {products.length > 0 ? (
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {products.map((product) => (
-            <ProductCard key={product.id} product={localizeProduct(product, locale)} href={`/products/${product.slug}`} />
+            <ProductCard key={product.id} product={localizeProduct(product, locale)} href={href(`/products/${product.slug}`)} />
           ))}
         </div>
       ) : (

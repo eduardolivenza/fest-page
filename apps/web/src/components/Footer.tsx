@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useT } from '@/i18n';
 
 export function Footer() {
-  const { t } = useT();
+  const { t, href } = useT();
   const year = new Date().getFullYear();
 
   return (
@@ -26,10 +26,10 @@ export function Footer() {
           <div>
             <h4 className="font-display font-bold uppercase tracking-wider text-white">{t.footer.products}</h4>
             <ul className="mt-3 space-y-2 text-sm">
-              <li><a href="/products?category=BED" className="hover:text-white">{t.footer.bedsAndCanapes}</a></li>
-              <li><a href="/products?category=MATTRESS" className="hover:text-white">{t.footer.mattresses}</a></li>
-              <li><a href="/products?category=PILLOW" className="hover:text-white">{t.footer.pillows}</a></li>
-              <li><a href="/products?category=ACCESSORY" className="hover:text-white">{t.footer.accessories}</a></li>
+              <li><a href={href('/products?category=BED')} className="hover:text-white">{t.footer.bedsAndCanapes}</a></li>
+              <li><a href={href('/products?category=MATTRESS')} className="hover:text-white">{t.footer.mattresses}</a></li>
+              <li><a href={href('/products?category=PILLOW')} className="hover:text-white">{t.footer.pillows}</a></li>
+              <li><a href={href('/products?category=ACCESSORY')} className="hover:text-white">{t.footer.accessories}</a></li>
             </ul>
           </div>
 

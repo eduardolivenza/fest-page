@@ -9,13 +9,13 @@ import { localizeProduct } from '@/lib/localizeProduct';
 
 /** `featured` is fetched on the server (see ../page.tsx), so the products are in the HTML. */
 export function HomeContent({ featured }: { featured: Product[] }) {
-  const { t, locale } = useT();
+  const { t, locale, href } = useT();
   const h = t.home;
 
   const categories = [
-    { ...h.categories.beds, href: '/products?category=BED', img: '/store/interior-7.jpg' },
-    { ...h.categories.mattresses, href: '/products?category=MATTRESS', img: '/store/interior-5.jpg' },
-    { ...h.categories.pillows, href: '/products?category=PILLOW', img: '/store/interior-2.jpg' },
+    { ...h.categories.beds, href: href('/products?category=BED'), img: '/store/interior-7.jpg' },
+    { ...h.categories.mattresses, href: href('/products?category=MATTRESS'), img: '/store/interior-5.jpg' },
+    { ...h.categories.pillows, href: href('/products?category=PILLOW'), img: '/store/interior-2.jpg' },
   ];
 
   return (
@@ -45,13 +45,13 @@ export function HomeContent({ featured }: { featured: Product[] }) {
             </p>
             <div className="mt-10 flex flex-wrap gap-4">
               <Link
-                href="/products"
+                href={href('/products')}
                 className="rounded-lg bg-brand-green-500 px-8 py-4 font-display font-bold text-white shadow-lg transition-all hover:bg-brand-green-400 hover:shadow-xl"
               >
                 {h.hero.cta}
               </Link>
               <Link
-                href="/contact"
+                href={href('/contact')}
                 className="rounded-lg border border-white/30 px-8 py-4 font-display font-bold text-white backdrop-blur-xs transition-all hover:border-white/60 hover:bg-white/10"
               >
                 {h.hero.visitStore}
@@ -108,7 +108,7 @@ export function HomeContent({ featured }: { featured: Product[] }) {
                 <div className="mt-2 h-1 w-16 rounded-full bg-brand-green-500" />
               </div>
               <Link
-                href="/products"
+                href={href('/products')}
                 className="text-sm font-semibold text-brand-green-500 transition-colors hover:text-brand-green-600"
               >
                 {h.featured.seeAll}
@@ -116,7 +116,7 @@ export function HomeContent({ featured }: { featured: Product[] }) {
             </div>
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {featured.map((product) => (
-                <ProductCard key={product.id} product={localizeProduct(product, locale)} href={`/products/${product.slug}`} />
+                <ProductCard key={product.id} product={localizeProduct(product, locale)} href={href(`/products/${product.slug}`)} />
               ))}
             </div>
           </div>
@@ -149,7 +149,7 @@ export function HomeContent({ featured }: { featured: Product[] }) {
               ))}
             </ul>
             <Link
-              href="/contact"
+              href={href('/contact')}
               className="mt-8 inline-flex w-fit items-center gap-2 rounded-lg bg-brand-blue-700 px-6 py-3 font-display font-bold text-white transition-colors hover:bg-brand-blue-800"
             >
               {h.gallery.bookVisit}
@@ -222,7 +222,7 @@ export function HomeContent({ featured }: { featured: Product[] }) {
             <a href="mailto:info@fest.cat" className="flex items-center gap-2 hover:text-white">
               <span>✉️</span> info@fest.cat
             </a>
-            <Link href="/contact" className="flex items-center gap-2 hover:text-white">
+            <Link href={href('/contact')} className="flex items-center gap-2 hover:text-white">
               <span>📍</span> {h.brandStrip.directions}
             </Link>
           </div>

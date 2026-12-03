@@ -1,4 +1,5 @@
 import type { Product } from '@festpage/types';
+import { localePath } from '@/i18n/locale';
 import { messages } from '@/i18n/messages';
 import { fetchAllProducts } from '@/lib/api';
 import { localizeProduct } from '@/lib/localizeProduct';
@@ -16,9 +17,9 @@ function productLine(product: Product): string {
   const prices = p.sizes.length > 0 ? p.sizes.map((s) => s.price) : [p.price];
   const from = Math.min(...prices).toLocaleString('ca-ES', { style: 'currency', currency: 'EUR' });
   const price = p.sizes.length > 0 ? `${ca.product.from.toLowerCase()} ${from}` : from;
-  // The Spanish base name too, so a question in Spanish finds it.
-  const names = p.name === product.name ? p.name : `${p.name} (${product.name})`;
-  return `- [${names}](${SITE_URL}/products/${encodeURIComponent(p.slug)}): ${ca.product.categories[p.category]}, ${price}`;
+  const path = `/products/${encodeURIComponent(p.slug)}`;
+  // Both languages: the Spanish base name and page too, so a question in Spanish finds it.
+  return `- [${p.name}](${SITE_URL}${path}) · [${product.name}](${SITE_URL}${localePath('es', path)}): ${ca.product.categories[p.category]} / ${es.product.categories[p.category]}, ${price}`;
 }
 
 /** Plain-text summary of the shop for AI assistants (https://llmstxt.org): who, where, when, what. */
@@ -48,9 +49,10 @@ export async function GET(): Promise<Response> {
     '',
     '## Pàgines / Páginas',
     '',
-    `- [Inici / Inicio](${SITE_URL}/): ${ca.meta.description} / ${es.meta.description}`,
-    `- [Catàleg / Catálogo](${SITE_URL}/products): llits, matalassos i coixins amb preus / camas, colchones y almohadas con precios`,
-    `- [Contacte / Contacto](${SITE_URL}/contact): formulari de contacte, mapa i horari`,
+    `- [Inici](${SITE_URL}/): ${ca.meta.description}`,
+    `- [Inicio](${SITE_URL}/es): ${es.meta.description}`,
+    `- [Catàleg](${SITE_URL}/products) · [Catálogo](${SITE_URL}/es/products): ${ca.products.metaTitle.toLowerCase()} / ${es.products.metaTitle.toLowerCase()}, amb preus / con precios`,
+    `- [Contacte](${SITE_URL}/contact) · [Contacto](${SITE_URL}/es/contact): formulari, mapa i horari / formulario, mapa y horario`,
     '',
     '## Preguntes freqüents',
     '',
