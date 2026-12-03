@@ -29,10 +29,14 @@ export async function fetchProducts(category?: string): Promise<PaginatedRespons
   return res.json();
 }
 
+/**
+ * One product, or null if there is none with that slug. Any other failure throws: the product page then answers an
+ * error (that search engines retry) instead of a 404 (that tells them the product is gone).
+ */
 export async function fetchProduct(slug: string): Promise<Product | null> {
-  const res = await fetch(`${apiUrl()}/api/products/${slug}`);
+  const res = await fetch(`${apiUrl()}/api/products/${encodeURIComponent(slug)}`);
   if (res.status === 404) return null;
-  if (!res.ok) return null;
+  if (!res.ok) throw new Error(`fetchProduct: ${slug} answered ${res.status}`);
   return res.json();
 }
 

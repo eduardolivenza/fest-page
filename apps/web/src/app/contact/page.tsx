@@ -4,16 +4,7 @@ import { useRef, useState } from 'react';
 import { Button } from '@festpage/ui';
 import { useT } from '@/i18n';
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/Turnstile';
-
-const STORE = {
-  address: 'Carrer Lluís Homs, 3',
-  city: '43800 Valls, Tarragona',
-  phone: '+34 977 608 088',
-  email: 'info@fest.cat',
-  mapsEmbed:
-    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1508.7!2d1.2581613!3d41.2867953!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x12a4008e538c5fcb%3A0x76b3e9379db77652!2sFest+Descans!5e0!3m2!1ses!2ses!4v1',
-  mapsUrl: 'https://maps.app.goo.gl/b5ztEJ13dGMU3Ge7A',
-};
+import { STORE } from '@/lib/store';
 
 export default function ContactPage() {
   const { t } = useT();
@@ -77,7 +68,7 @@ export default function ContactPage() {
                 rel="noopener noreferrer"
                 className="hover:text-brand-blue-700 hover:underline"
               >
-                {STORE.address}<br />{STORE.city}
+                {STORE.street}<br />{STORE.city}
               </a>
             </InfoRow>
 

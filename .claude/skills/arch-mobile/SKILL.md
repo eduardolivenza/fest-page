@@ -47,8 +47,9 @@ At a 360 × 780 viewport (a small, common Android; anything that fits it fits bi
 
 Playwright workspace package `@festpage/e2e`. It starts the **built** web (`:3000`) and admin (`:3002`) with
 `next start`, opens every page at 360 px in Google Chrome (`channel: 'chrome'`, no browser download; GitHub's
-ubuntu runners have Chrome) and mocks the whole API with `page.route` (both apps fetch from the browser), using
-long fixture values.
+ubuntu runners have Chrome) and mocks the whole API with long fixture values: browser calls with `page.route`, and
+the web app's server-side calls (it renders products on the server) through a small HTTP mock that the global setup
+starts (`tests/mock-api-server.ts`, given to web as `API_INTERNAL_URL`). Both answer from `apiAnswer()` in `support.ts`.
 
 ```bash
 pnpm --filter "./apps/*" run build    # the check runs the production build
@@ -61,8 +62,9 @@ pnpm --filter @festpage/e2e exec playwright show-report  # after a failure (scre
   token in `localStorage`), `expectFitsPhone(page)` (rules 1–3 above; the failure lists each offending element
   and by how many px).
 - `e2e/tests/web.phone.spec.ts` / `admin.phone.spec.ts`: one "fits a phone" test per page, plus the admin menu
-  and reachability tests.
-- **A new page gets a line in the `PAGES` list** of its spec (and its API calls a branch in `mockApi`). A new
+  and reachability tests. `web.seo.spec.ts`: the raw HTML (what a crawler without JavaScript reads) has the products,
+  the JSON-LD and the FAQ; unknown products are a 404; `llms.txt` lists the products.
+- **A new page gets a line in the `PAGES` list** of its spec (and its API calls a branch in `apiAnswer`). A new
   component with actions gets an assertion that the action is `toBeInViewport()`.
 - CI: step **Phone layout** in `pr-checks.yml` (job "Checks", after Build); on failure the HTML report with
   screenshots is uploaded as the `phone-layout-report` artifact.
