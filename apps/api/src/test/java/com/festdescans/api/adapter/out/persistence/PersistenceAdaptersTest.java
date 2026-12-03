@@ -9,11 +9,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.festdescans.api.application.port.out.AdminUserRepository;
 import com.festdescans.api.application.port.out.ContactRepository;
+import com.festdescans.api.application.port.out.FaqRepository;
 import com.festdescans.api.application.port.out.IdGenerator;
 import com.festdescans.api.application.port.out.NotificationRecipientRepository;
 import com.festdescans.api.application.port.out.ProductRepository;
 import com.festdescans.api.application.port.out.TransactionRunner;
 import com.festdescans.api.domain.contact.ContactRequest;
+import com.festdescans.api.domain.faq.Faq;
+import com.festdescans.api.domain.faq.FaqText;
 import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.notification.RecipientAlreadyExistsException;
 import com.festdescans.api.domain.product.Product;
@@ -56,6 +59,7 @@ class PersistenceAdaptersTest {
     @Autowired ContactRepository contacts;
     @Autowired AdminUserRepository admins;
     @Autowired NotificationRecipientRepository recipients;
+    @Autowired FaqRepository faqs;
     @Autowired TransactionRunner tx;
     @Autowired IdGenerator ids;
     @Autowired JdbcClient jdbc;
@@ -64,7 +68,7 @@ class PersistenceAdaptersTest {
     void emptyTables() {
         jdbc.sql("""
                 truncate "ProductSize", "ProductImage", "Product",
-                         "ContactRequest", "AdminUser", "NotificationRecipient" cascade""").update();
+                         "ContactRequest", "AdminUser", "NotificationRecipient", "Faq" cascade""").update();
     }
 
     private Product product(String id, ProductCategory category, boolean featured, Instant createdAt,
@@ -190,6 +194,28 @@ class PersistenceAdaptersTest {
         assertThat(contacts.findById("c1").orElseThrow().read()).isTrue();
         assertThat(contacts.deleteById("c1")).isTrue();
         assertThat(contacts.deleteById("c1")).isFalse();
+    }
+
+    @Test
+    void storesOrdersUpdatesAndDeletesFaqs() {
+        faqs.save(new Faq("f2", 1, new FaqText("Q2", "A2"), new FaqText("P2", "R2"), T0, T0));
+        faqs.save(new Faq("f1", 0, new FaqText("Q1 amb accents: l'àvia", "A1"), new FaqText("¿P1?", "R1"), T0,
+                T0.plusSeconds(5)));
+
+        assertThat(faqs.findAll()).containsExactly(
+                new Faq("f1", 0, new FaqText("Q1 amb accents: l'àvia", "A1"), new FaqText("¿P1?", "R1"), T0,
+                        T0.plusSeconds(5)),
+                new Faq("f2", 1, new FaqText("Q2", "A2"), new FaqText("P2", "R2"), T0, T0));
+
+        // Swap them and change a text: saveAll updates the existing rows.
+        faqs.saveAll(List.of(new Faq("f1", 1, new FaqText("Q1", "A1"), new FaqText("P1", "R1"), T0, T0),
+                new Faq("f2", 0, new FaqText("Q2", "A2"), new FaqText("P2", "R2"), T0, T0)));
+        assertThat(faqs.findAll()).extracting(Faq::id).containsExactly("f2", "f1");
+        assertThat(faqs.findById("f1").orElseThrow().ca()).isEqualTo(new FaqText("Q1", "A1"));
+
+        assertThat(faqs.deleteById("f2")).isTrue();
+        assertThat(faqs.deleteById("f2")).isFalse();
+        assertThat(faqs.findById("f2")).isEmpty();
     }
 
     @Test

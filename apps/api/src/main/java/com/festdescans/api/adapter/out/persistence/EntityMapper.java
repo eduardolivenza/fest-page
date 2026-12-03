@@ -5,10 +5,13 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import com.festdescans.api.adapter.out.persistence.entity.AdminUserEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ContactRequestEntity;
+import com.festdescans.api.adapter.out.persistence.entity.FaqEntity;
 import com.festdescans.api.adapter.out.persistence.entity.NotificationRecipientEntity;
 import com.festdescans.api.adapter.out.persistence.entity.ProductEntity;
 import com.festdescans.api.domain.admin.AdminUser;
 import com.festdescans.api.domain.contact.ContactRequest;
+import com.festdescans.api.domain.faq.Faq;
+import com.festdescans.api.domain.faq.FaqText;
 import com.festdescans.api.domain.notification.NotificationRecipient;
 import com.festdescans.api.domain.product.Product;
 import com.festdescans.api.domain.product.ProductImage;
@@ -67,6 +70,11 @@ final class EntityMapper {
 
     static NotificationRecipient recipient(NotificationRecipientEntity e) {
         return new NotificationRecipient(e.getId(), e.getEmail(), instant(e.getCreatedAt()));
+    }
+
+    static Faq faq(FaqEntity e) {
+        return new Faq(e.getId(), e.getPosition(), new FaqText(e.getQuestionCa(), e.getAnswerCa()),
+                new FaqText(e.getQuestionEs(), e.getAnswerEs()), instant(e.getCreatedAt()), instant(e.getUpdatedAt()));
     }
 
     static AdminUser admin(AdminUserEntity e) {

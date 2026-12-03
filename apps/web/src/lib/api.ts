@@ -1,4 +1,4 @@
-import type { Product, PaginatedResponse } from '@festpage/types';
+import type { Faq, Product, PaginatedResponse } from '@festpage/types';
 
 const PUBLIC_API_URL = process.env['NEXT_PUBLIC_API_URL'] ?? '';
 
@@ -57,4 +57,11 @@ export async function fetchAllProducts(): Promise<Product[]> {
     all.push(...json.data);
     if (page >= json.totalPages || json.data.length === 0) return all;
   }
+}
+
+/** The FAQ, in order. Throws if the API fails (callers decide what to show without it). */
+export async function fetchFaqs(): Promise<Faq[]> {
+  const res = await fetch(`${apiUrl()}/api/faqs`);
+  if (!res.ok) throw new Error(`fetchFaqs: answered ${res.status}`);
+  return res.json();
 }

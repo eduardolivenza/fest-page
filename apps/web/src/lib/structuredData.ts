@@ -1,4 +1,4 @@
-import type { Product } from '@festpage/types';
+import type { Faq, Product } from '@festpage/types';
 import { localePath } from '@/i18n/locale';
 import { messages, type Locale } from '@/i18n/messages';
 import { localizeProduct } from '@/lib/localizeProduct';
@@ -100,14 +100,15 @@ export function productJsonLd(product: Product, locale: Locale): JsonLd {
   };
 }
 
-export function faqJsonLd(locale: Locale): JsonLd {
+/** The home page FAQ (from the API, edited in the back office) in `locale`. */
+export function faqJsonLd(locale: Locale, faqs: Faq[]): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     '@id': `${SITE_URL}${localePath(locale, '/')}#faq`,
     inLanguage: locale,
     about: { '@id': STORE_ID },
-    mainEntity: Object.values(messages[locale].home.faq.items as Record<string, { q: string; a: string }>).map(({ q, a }) => ({
+    mainEntity: faqs.map((faq) => faq[locale]).map(({ question: q, answer: a }) => ({
       '@type': 'Question',
       name: q,
       acceptedAnswer: { '@type': 'Answer', text: a },

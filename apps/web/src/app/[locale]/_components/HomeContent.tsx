@@ -3,12 +3,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ProductCard } from '@festpage/ui';
-import type { Product } from '@festpage/types';
+import type { FaqText, Product } from '@festpage/types';
 import { useT } from '@/i18n';
 import { localizeProduct } from '@/lib/localizeProduct';
 
-/** `featured` is fetched on the server (see ../page.tsx), so the products are in the HTML. */
-export function HomeContent({ featured }: { featured: Product[] }) {
+/** `featured` and `faqs` are fetched on the server (see ../page.tsx), so they are in the HTML. */
+export function HomeContent({ featured, faqs }: { featured: Product[]; faqs: (FaqText & { id: string })[] }) {
   const { t, locale, href } = useT();
   const h = t.home;
 
@@ -179,21 +179,23 @@ export function HomeContent({ featured }: { featured: Product[] }) {
             <p className="mt-6 text-lg leading-relaxed text-gray-600">{h.about.text1}</p>
             <p className="mt-4 text-lg leading-relaxed text-gray-600">{h.about.text2}</p>
           </div>
-          <div>
-            <h2 className="font-display text-3xl font-black text-brand-blue-700 md:text-4xl">{h.faq.title}</h2>
-            <div className="mt-2 h-1 w-16 rounded-full bg-brand-green-500" />
-            <div className="mt-6 divide-y divide-gray-200 rounded-2xl bg-white shadow-xs">
-              {Object.entries(h.faq.items).map(([key, item]) => (
-                <details key={key} className="group px-5 py-4">
-                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold text-brand-blue-900 [&::-webkit-details-marker]:hidden">
-                    <h3>{item.q}</h3>
-                    <span aria-hidden className="mt-0.5 shrink-0 text-brand-green-500 transition-transform group-open:rotate-45">+</span>
-                  </summary>
-                  <p className="mt-3 leading-relaxed text-gray-600">{item.a}</p>
-                </details>
-              ))}
+          {faqs.length > 0 && (
+            <div>
+              <h2 className="font-display text-3xl font-black text-brand-blue-700 md:text-4xl">{h.faq.title}</h2>
+              <div className="mt-2 h-1 w-16 rounded-full bg-brand-green-500" />
+              <div className="mt-6 divide-y divide-gray-200 rounded-2xl bg-white shadow-xs">
+                {faqs.map((faq) => (
+                  <details key={faq.id} className="group px-5 py-4">
+                    <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold text-brand-blue-900 [&::-webkit-details-marker]:hidden">
+                      <h3>{faq.question}</h3>
+                      <span aria-hidden className="mt-0.5 shrink-0 text-brand-green-500 transition-transform group-open:rotate-45">+</span>
+                    </summary>
+                    <p className="mt-3 whitespace-pre-line leading-relaxed text-gray-600">{faq.answer}</p>
+                  </details>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 

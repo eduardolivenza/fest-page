@@ -25,7 +25,7 @@ New API calls go through these helpers, not raw `fetch` in components. `NEXT_PUB
 src/proxy.ts                 language in the URL: /es/... as is, /ca/... → 308 to unprefixed, rest rewritten to /ca/... (arch-i18n)
 src/app/
   [locale]/layout.tsx        root layout (ca|es only, dynamicParams=false): <html lang>, metadata + share preview, shop JSON-LD, <LanguageProvider locale>, Navbar, Footer
-  [locale]/page.tsx          server: fetches featured products, FAQ JSON-LD → _components/HomeContent.tsx ('use client')
+  [locale]/page.tsx          server: fetches featured products + FAQ (API, edited in admin), FAQ JSON-LD → _components/HomeContent.tsx ('use client'); no FAQ → section hidden
   [locale]/products/page.tsx          server: reads ?category=, fetches → _components/ProductsContent.tsx
   [locale]/products/[slug]/page.tsx   server: fetches (react cache, shared with generateMetadata), product JSON-LD, notFound() → _components/ProductDetail.tsx
   [locale]/contact/page.tsx  'use client' (form + Turnstile); metadata in contact/layout.tsx
@@ -42,7 +42,7 @@ Pattern for a page: `page.tsx` (under `app/[locale]/`) stays a **server componen
 
 ## admin structure
 
-Everything under `/dashboard` is client-side. `dashboard/layout.tsx` (sidebar on `md:` and up, **☰ Menú** in the header on phones, both from the one `NAV` list) checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor` and `ProductImagesEditor`: pictures are uploaded, deleted and reordered immediately via `/api/admin/products/{id}/images`, independent of the form's Save; new products redirect to their edit page to add pictures), contacts, notifications (emails that receive every contact message), users (**Usuarios**, link shown only when `/me` says role ADMIN; the API enforces it), account (**Mi cuenta**: own name/email/password; stores the token the API returns). UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
+Everything under `/dashboard` is client-side. `dashboard/layout.tsx` (sidebar on `md:` and up, **☰ Menú** in the header on phones, both from the one `NAV` list) checks `localStorage.admin_token` and redirects to `/login` if missing (the API still enforces auth on every call). Pages: dashboard, products (list/new/[id]/edit with `SizesEditor` and `ProductImagesEditor`: pictures are uploaded, deleted and reordered immediately via `/api/admin/products/{id}/images`, independent of the form's Save; new products redirect to their edit page to add pictures), contacts, faqs (**Preguntas**: the home page FAQ in Catalan and Spanish; add, edit, ↑/↓ reorder, delete), notifications (emails that receive every contact message), users (**Usuarios**, link shown only when `/me` says role ADMIN; the API enforces it), account (**Mi cuenta**: own name/email/password; stores the token the API returns). UI language: Spanish, hardcoded (no i18n in admin). Destructive actions use `confirm()` + disabled button while running (see products/contacts delete).
 
 ## Shared UI and styling
 

@@ -17,6 +17,7 @@ const PAGES: [string, RegExp][] = [
   ['/dashboard/products/new', /Nuevo producto/],
   ['/dashboard/products/p1/edit', /Editar/],
   ['/dashboard/contacts', /Contactos/],
+  ['/dashboard/faqs', /Preguntas frecuentes/],
   ['/dashboard/notifications', /Notificaciones/],
   ['/dashboard/users', /Usuarios/],
   ['/dashboard/account', /Mi cuenta/],
@@ -37,7 +38,7 @@ test('the menu opens from the header and reaches every section', async ({ page }
 
   await page.getByRole('button', { name: /Menú/ }).click();
   const menu = page.getByRole('navigation', { name: 'Menú' });
-  for (const label of ['Inicio', 'Productos', 'Contactos', 'Notificaciones', 'Usuarios', 'Mi cuenta']) {
+  for (const label of ['Inicio', 'Productos', 'Contactos', 'Preguntas', 'Notificaciones', 'Usuarios', 'Mi cuenta']) {
     await expect(menu.getByRole('link', { name: new RegExp(label) })).toBeInViewport();
   }
   await expect(menu.getByRole('button', { name: /Cerrar sesión/ })).toBeInViewport();
@@ -60,4 +61,16 @@ test('the user list shows long emails', async ({ page }) => {
   await loginAdmin(page);
   await page.goto('/dashboard/users');
   await expect(page.getByText(ME.email).first()).toBeInViewport();
+});
+
+test('FAQ actions are reachable', async ({ page }) => {
+  await loginAdmin(page);
+  await page.goto('/dashboard/faqs');
+  await expect(page.getByRole('button', { name: 'Nueva pregunta' })).toBeInViewport();
+  for (const name of ['Bajar', 'Editar', 'Eliminar']) {
+    await expect(page.getByRole('button', { name }).first()).toBeInViewport();
+  }
+  await page.getByRole('button', { name: 'Editar' }).first().click();
+  await expect(page.getByRole('button', { name: 'Guardar' })).toBeVisible();
+  await expectFitsPhone(page);
 });
