@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Product } from '@festpage/types';
+import { faqJsonLd, productJsonLd, serializeJsonLd, STORE_ID, storeJsonLd } from '@/lib/structuredData';
+import { GET as llmsTxt } from '@/app/llms.txt/route';
+
+const product = (over: Partial<Product> = {}): Product =>
+  ({
+    id: 'p1',
+    name: 'Colchón Visco Confort',
+    slug: 'colchon-visco-confort',
+    description: 'Colchón viscoelástico de firmeza media.',
+    price: 499,
+    category: 'MATTRESS',
+    images: [{ id: 'i1', url: 'https://api.festdescans.com/media/a.jpg', alt: null, position: 0 }],
+    sizes: [],
+    featured: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    translations: { ca: { name: 'Matalàs Visco Confort', description: 'Matalàs viscoelàstic de fermesa mitjana.' } },
+    ...over,
+  }) as Product;
+
+const size = (width: number, length: number, price: number) => ({ id: `${width}`, width, length, price, productId: 'p1' });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('structured data', () => {
+  it('describes the shop as a local business in Valls with its hours', () => {
+    const store = storeJsonLd();
+    expect(store).toMatchObject({
+      '@type': 'FurnitureStore',
+      '@id': STORE_ID,
+      name: 'Fest Descans',
+      telephone: '+34977608088',
+      address: { streetAddress: 'Carrer Lluís Homs, 3', postalCode: '43800', addressLocality: 'Valls' },
+    });
+    expect(store['openingHoursSpecification']).toEqual([
+      expect.objectContaining({ dayOfWeek: expect.arrayContaining(['Monday', 'Friday']), opens: '10:00', closes: '14:00' }),
+      expect.objectContaining({ opens: '16:30', closes: '20:00' }),
+      expect.objectContaining({ dayOfWeek: ['Saturday'], opens: '10:00', closes: '14:00' }),
+    ]);
+  });
+
+  it('gives a product its Catalan name, pictures and a single price', () => {
+    expect(productJsonLd(product())).toMatchObject({
+      '@type': 'Product',
+      name: 'Matalàs Visco Confort',
+      category: 'Matalàs',
+      image: ['https://api.festdescans.com/media/a.jpg'],
+      offers: { '@type': 'Offer', price: 499, priceCurrency: 'EUR', seller: { '@id': STORE_ID } },
+    });
+  });
+
+  it('gives a product with sizes its price range', () => {
+    const ld = productJsonLd(product({ sizes: [size(90, 190, 399), size(150, 190, 699)] }));
+    expect(ld['offers']).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 399, highPrice: 699, offerCount: 2 });
+    expect(ld['size']).toEqual(['90 × 190 cm', '150 × 190 cm']);
+  });
+
+  it('lists every FAQ question with its answer', () => {
+    const faq = faqJsonLd();
+    expect(faq['@type']).toBe('FAQPage');
+    expect(faq['mainEntity']).toContainEqual(
+      expect.objectContaining({ name: 'Puc provar els matalassos abans de comprar-los?' }),
+    );
+  });
+
+  it('cannot close the <script> tag it is written in', () => {
+    const json = serializeJsonLd(productJsonLd(product({ description: '</script><script>alert(1)</script>', translations: {} })));
+    expect(json).not.toContain('</script>');
+    expect(JSON.parse(json).description).toBe('</script><script>alert(1)</script>');
+  });
+});
+
+describe('llms.txt', () => {
+  it('summarises the shop and lists the products with their price', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            data: [product({ sizes: [size(90, 190, 399), size(150, 190, 699)] })],
+            total: 1,
+            page: 1,
+            pageSize: 50,
+            totalPages: 1,
+          }),
+        ),
+      ),
+    );
+    const res = await llmsTxt();
+    const text = await res.text();
+    expect(res.headers.get('content-type')).toContain('text/plain');
+    expect(text).toMatch(/^# Fest Descans\n/);
+    expect(text).toContain('Carrer Lluís Homs, 3, 43800 Valls');
+    expect(text).toContain('Tienda de colchones en Valls');
+    expect(text).toContain(
+      '- [Matalàs Visco Confort (Colchón Visco Confort)](https://festdescans.com/products/colchon-visco-confort): Matalàs, des de 399,00',
+    );
+  });
+
+  it('still answers when the API is down', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+    const text = await (await llmsTxt()).text();
+    expect(text).toContain('# Fest Descans');
+    expect(text).not.toContain('## Productes');
+  });
+});

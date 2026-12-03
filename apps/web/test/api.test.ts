@@ -36,6 +36,11 @@ describe('web API helpers', () => {
     expect(await fetchProduct('nope')).toBeNull();
   });
 
+  it('fetchProduct throws when the API fails, so the page is not a 404', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json({ message: 'boom' }, 503)));
+    await expect(fetchProduct('matalas')).rejects.toThrow('503');
+  });
+
   it('fetchAllProducts walks every page at the API maximum page size', async () => {
     const fetchMock = vi
       .fn()

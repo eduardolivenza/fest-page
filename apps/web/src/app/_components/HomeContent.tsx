@@ -1,20 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ProductCard } from '@festpage/ui';
 import type { Product } from '@festpage/types';
 import { useT } from '@/i18n';
 import { localizeProduct } from '@/lib/localizeProduct';
-import { fetchFeaturedProducts } from '@/lib/api';
 
-export function HomeContent() {
-  const [featured, setFeatured] = useState<Product[]>([]);
-
-  useEffect(() => {
-    fetchFeaturedProducts().then(setFeatured).catch(() => {});
-  }, []);
+/** `featured` is fetched on the server (see ../page.tsx), so the products are in the HTML. */
+export function HomeContent({ featured }: { featured: Product[] }) {
   const { t, locale } = useT();
   const h = t.home;
 
@@ -172,6 +166,33 @@ export function HomeContent() {
                 <Image src={img.src} alt={img.alt} fill className="object-cover" />
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── ABOUT + FAQ: plain text for search engines and visitors ── */}
+      <section className="bg-gray-50 py-20">
+        <div className="mx-auto grid max-w-6xl gap-12 px-4 lg:grid-cols-2">
+          <div>
+            <h2 className="font-display text-3xl font-black text-brand-blue-700 md:text-4xl">{h.about.title}</h2>
+            <div className="mt-2 h-1 w-16 rounded-full bg-brand-green-500" />
+            <p className="mt-6 text-lg leading-relaxed text-gray-600">{h.about.text1}</p>
+            <p className="mt-4 text-lg leading-relaxed text-gray-600">{h.about.text2}</p>
+          </div>
+          <div>
+            <h2 className="font-display text-3xl font-black text-brand-blue-700 md:text-4xl">{h.faq.title}</h2>
+            <div className="mt-2 h-1 w-16 rounded-full bg-brand-green-500" />
+            <div className="mt-6 divide-y divide-gray-200 rounded-2xl bg-white shadow-xs">
+              {Object.entries(h.faq.items).map(([key, item]) => (
+                <details key={key} className="group px-5 py-4">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold text-brand-blue-900 [&::-webkit-details-marker]:hidden">
+                    <h3>{item.q}</h3>
+                    <span aria-hidden className="mt-0.5 shrink-0 text-brand-green-500 transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-3 leading-relaxed text-gray-600">{item.a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>

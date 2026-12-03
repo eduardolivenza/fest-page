@@ -7,11 +7,14 @@ description: FestPage frontends (apps/web public site and apps/admin back office
 
 Next.js App Router (Turbopack), React 19, Tailwind CSS 4, `output: 'standalone'` (Docker runs `apps/<app>/server.js`).
 
-## Data fetching: client-side
+## Data fetching
 
-Both apps fetch the API **from the browser**, in client components (`useEffect` + `useState`), through one helper per app:
+- **web: on the server.** The public pages are async server components that fetch the products and pass them as props to the client components (`HomeContent`, `ProductsContent`, `ProductDetail`), so the products are in the HTML that search engines and AI crawlers read (most don't run JavaScript). These pages, `sitemap.xml` and `llms.txt` are `force-dynamic` (rendered per request: CI builds with no API). If the API fails, home and catalogue render without products; the product page answers a real 404 for an unknown slug and an error (that crawlers retry) if the API fails.
+- **admin: in the browser**, in client components (`useEffect` + `useState`).
 
-- web: `src/lib/api.ts` (`fetchProducts`, `fetchFeaturedProducts`, `fetchProduct`): returns an empty page / `[]` / `null` on any non-OK response, never throws for HTTP errors.
+One helper per app:
+
+- web: `src/lib/api.ts` (`fetchProducts`, `fetchFeaturedProducts`, `fetchAllProducts`, `fetchProduct`): lists return an empty page / `[]` on a non-OK response; `fetchProduct` returns `null` only for 404 and throws otherwise. Server-side calls go to `API_INTERNAL_URL` (the api Service), browser calls to `NEXT_PUBLIC_API_URL`.
 - admin: `src/lib/api.ts` → `apiFetch<T>(path, init)`: adds `Authorization: Bearer <admin_token>`, sets JSON content type only when there is a body, returns `undefined` for 204, throws `Error(message)` with the API's message, and on **401 clears the token and redirects to `/login`**.
 
 New API calls go through these helpers, not raw `fetch` in components. `NEXT_PUBLIC_API_URL` is inlined at **build time** (CI build arg), so changing it needs a new image.
@@ -20,17 +23,20 @@ New API calls go through these helpers, not raw `fetch` in components. `NEXT_PUB
 
 ```
 src/app/
-  layout.tsx                 server: metadata (Catalan), <LanguageProvider>, Navbar, Footer
-  page.tsx                   server wrapper → _components/HomeContent.tsx ('use client')
-  products/page.tsx          server: metadata + <Suspense> → _components/ProductsContent.tsx (useSearchParams)
-  products/[slug]/page.tsx   server wrapper → _components/ProductDetail.tsx (useParams)
+  layout.tsx                 server: metadata + share preview (Catalan), shop JSON-LD, <LanguageProvider>, Navbar, Footer
+  page.tsx                   server: fetches featured products, FAQ JSON-LD → _components/HomeContent.tsx ('use client')
+  products/page.tsx          server: reads ?category=, fetches → _components/ProductsContent.tsx
+  products/[slug]/page.tsx   server: fetches (react cache, shared with generateMetadata), product JSON-LD, notFound() → _components/ProductDetail.tsx
   contact/page.tsx           'use client' (form + Turnstile)
-src/components/  Navbar, Footer, LanguageSwitcher, Turnstile ('use client', they use useT())
+  sitemap.ts, robots.ts, llms.txt/route.ts   for search engines and AI assistants
+src/components/  Navbar, Footer, LanguageSwitcher, Turnstile ('use client', they use useT()); JsonLd (server)
+src/lib/store.ts            the shop's address, phone, hours, map, Google Business link (one place)
+src/lib/structuredData.ts   schema.org JSON-LD: FurnitureStore, Product (+ Offer/AggregateOffer), FAQPage
 src/i18n/        messages.ts + LanguageProvider/useT (see arch-i18n)
 public/.well-known/security.txt  (expires 2027-10-31, renew yearly)
 ```
 
-Pattern for a page: `page.tsx` stays a **server component** that only exports `metadata` and renders a client component from `_components/` that fetches and translates. A component using `useSearchParams` must be inside `<Suspense>`.
+Pattern for a page: `page.tsx` stays a **server component** that exports `metadata`, fetches what the page shows and renders a client component from `_components/` that translates it (`useT()`). A component using `useSearchParams` must be inside `<Suspense>`.
 
 ## admin structure
 

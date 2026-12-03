@@ -45,28 +45,33 @@ const CONTACTS = [
 ];
 const RECIPIENTS = [{ id: 'r1', email: LONG_EMAIL, createdAt: T }];
 
-function json(route: Route, body: unknown) {
-  return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+/**
+ * What the mocked API answers to a request: the fixtures above, or a 404. Used by the browser mock (`mockApi`) and by
+ * the mock server the web app's server-side rendering calls (`mock-api-server.ts`).
+ */
+export function apiAnswer(method: string, url: URL): { status: number; body: unknown } {
+  const path = url.pathname;
+  const ok = (body: unknown) => ({ status: 200, body });
+  if (method !== 'GET') return ok({});
+  if (path === '/api/admin/auth/me') return ok(ME);
+  if (path === '/api/admin/users') return ok(USERS);
+  if (path === '/api/admin/contacts') return ok(page(CONTACTS));
+  if (path === '/api/admin/notification-recipients') return ok(RECIPIENTS);
+  if (path === '/api/admin/products' || path === '/api/products') {
+    return ok(page(url.searchParams.get('featured') ? PRODUCTS.filter((x) => x.featured) : PRODUCTS));
+  }
+  const one = PRODUCTS.find((x) => path.endsWith(`/${x.id}`) || path.endsWith(`/${x.slug}`));
+  if (one) return ok(one);
+  return { status: 404, body: { message: 'Not found' } };
 }
 
-/** Answers every API call the two apps make with the fixtures above; nothing reaches a real API. */
+/** Answers every API call the two apps make from the browser with the fixtures above; nothing reaches a real API. */
 export async function mockApi(p: Page) {
   await p.route('https://media.test/**', (route) => route.fulfill({ contentType: 'image/png', body: PIXEL }));
   await p.route('https://challenges.cloudflare.com/**', (route) => route.abort());
-  await p.route(/\/api\//, (route) => {
-    const url = new URL(route.request().url());
-    const path = url.pathname;
-    if (route.request().method() !== 'GET') return json(route, {});
-    if (path === '/api/admin/auth/me') return json(route, ME);
-    if (path === '/api/admin/users') return json(route, USERS);
-    if (path === '/api/admin/contacts') return json(route, page(CONTACTS));
-    if (path === '/api/admin/notification-recipients') return json(route, RECIPIENTS);
-    if (path === '/api/admin/products' || path === '/api/products') {
-      return json(route, page(url.searchParams.get('featured') ? PRODUCTS.filter((x) => x.featured) : PRODUCTS));
-    }
-    const one = PRODUCTS.find((x) => path.endsWith(`/${x.id}`) || path.endsWith(`/${x.slug}`));
-    if (one) return json(route, one);
-    return route.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"Not found"}' });
+  await p.route(/\/api\//, (route: Route) => {
+    const { status, body } = apiAnswer(route.request().method(), new URL(route.request().url()));
+    return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   });
 }
 

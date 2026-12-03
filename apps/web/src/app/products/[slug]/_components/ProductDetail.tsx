@@ -1,50 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useParams } from 'next/navigation';
-import { notFound } from 'next/navigation';
 import type { Product } from '@festpage/types';
 import { Badge } from '@festpage/ui';
 import { useT } from '@/i18n';
-import { fetchProduct } from '@/lib/api';
 import { localizeProduct } from '@/lib/localizeProduct';
 
-export function ProductDetail() {
-  const { slug } = useParams<{ slug: string }>();
+/** `fetched` comes from the server (see ../page.tsx), so the product is in the HTML. */
+export function ProductDetail({ product: fetched }: { product: Product }) {
   const { t, locale } = useT();
   const p = t.product;
   const priceLocale = locale === 'ca' ? 'ca-ES' : 'es-ES';
-  const [fetched, setFetched] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isNotFound, setIsNotFound] = useState(false);
-
-  useEffect(() => {
-    fetchProduct(slug)
-      .then((data) => {
-        if (!data) setIsNotFound(true);
-        else setFetched(data);
-      })
-      .catch(() => setIsNotFound(true))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  if (loading) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-12">
-        <div className="grid gap-12 lg:grid-cols-2">
-          <div className="animate-pulse rounded-2xl bg-gray-100 aspect-[4/3]" />
-          <div className="space-y-4">
-            <div className="animate-pulse h-6 w-24 rounded-full bg-gray-100" />
-            <div className="animate-pulse h-10 w-3/4 rounded-lg bg-gray-100" />
-            <div className="animate-pulse h-4 w-full rounded-sm bg-gray-100" />
-            <div className="animate-pulse h-4 w-5/6 rounded-sm bg-gray-100" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (isNotFound || !fetched) notFound();
 
   const product = localizeProduct(fetched, locale);
 
@@ -67,7 +32,7 @@ export function ProductDetail() {
             <div className="flex gap-2 overflow-x-auto">
               {images.map((img) => (
                 <div key={img.id} className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-100">
-                  <img src={img.url} alt={img.alt ?? ''} className="h-full w-full object-cover" />
+                  <img src={img.url} alt={img.alt ?? product.name} className="h-full w-full object-cover" />
                 </div>
               ))}
             </div>
