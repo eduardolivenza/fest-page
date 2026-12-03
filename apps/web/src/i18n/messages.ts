@@ -6,7 +6,7 @@ export const messages = {
       title: 'Fest Descans — Llits, Matalassos i Coixins a Valls',
       titleTemplate: '%s | Fest Descans',
       description:
-        'Centre Tècnic del Descans a Valls, Tarragona. Llits, matalassos i coixins de qualitat. Assessorament a la botiga, entrega i muntatge a domicili.',
+        'Centre Tècnic del Descans a Valls, Tarragona. Llits, matalassos i coixins de qualitat. Assessorament a la botiga i entrega gratuïta amb muntatge.',
     },
     nav: {
       catalog: 'Catàleg',
@@ -64,7 +64,7 @@ export const messages = {
         text1:
           "Fest Descans és una botiga especialitzada en descans a Valls (Alt Camp, Tarragona), oberta des de 1999. Venem matalassos viscoelàstics, de làtex natural i de molles ensacades, llits, canapès, somiers articulats, coixins i accessoris de descans.",
         text2:
-          "A la botiga del Carrer Lluís Homs, 3 pots provar cada matalàs amb calma i t'ajudem a triar el que millor s'adapta a la teva manera de dormir, a la teva esquena i al teu pressupost. Després te'l portem a casa, te'l muntem i ens emportem el matalàs vell.",
+          "A la botiga del Carrer Lluís Homs, 3 pots provar cada matalàs amb calma i t'ajudem a triar el que millor s'adapta a la teva manera de dormir, a la teva esquena i al teu pressupost. Després te'l portem a casa (entrega gratuïta a Valls, l'Alt Camp i zones properes), te'l muntem i ens emportem el matalàs vell.",
       },
       faq: {
         title: 'Preguntes freqüents',
@@ -87,7 +87,7 @@ export const messages = {
           },
           delivery: {
             q: 'Porteu els matalassos i els llits a domicili?',
-            a: "Sí. Et portem la compra a casa i te la muntem: llits, canapès, somiers i matalassos.",
+            a: "Sí. Et portem la compra a casa i te la muntem: llits, canapès, somiers i matalassos. L'entrega és gratuïta a Valls, a l'Alt Camp i a les zones properes.",
           },
           oldMattress: {
             q: "Us podeu endur el matalàs vell?",
@@ -173,7 +173,7 @@ export const messages = {
       title: 'Fest Descans — Camas, Colchones y Almohadas en Valls',
       titleTemplate: '%s | Fest Descans',
       description:
-        'Centro Técnico de descanso en Valls, Tarragona. Camas, colchones y almohadas de calidad. Asesoramiento en tienda, entrega y montaje a domicilio.',
+        'Centro Técnico de descanso en Valls, Tarragona. Camas, colchones y almohadas de calidad. Asesoramiento en tienda y entrega gratuita con montaje.',
     },
     nav: {
       catalog: 'Catálogo',
@@ -231,7 +231,7 @@ export const messages = {
         text1:
           'Fest Descans es una tienda especializada en descanso en Valls (Alt Camp, Tarragona), abierta desde 1999. Vendemos colchones viscoelásticos, de látex natural y de muelles ensacados, camas, canapés, somieres articulados, almohadas y accesorios de descanso.',
         text2:
-          'En la tienda del Carrer Lluís Homs, 3 puedes probar cada colchón con calma y te ayudamos a elegir el que mejor se adapta a tu manera de dormir, a tu espalda y a tu presupuesto. Después te lo llevamos a casa, te lo montamos y nos llevamos el colchón viejo.',
+          'En la tienda del Carrer Lluís Homs, 3 puedes probar cada colchón con calma y te ayudamos a elegir el que mejor se adapta a tu manera de dormir, a tu espalda y a tu presupuesto. Después te lo llevamos a casa (entrega gratuita en Valls, el Alt Camp y zonas cercanas), te lo montamos y nos llevamos el colchón viejo.',
       },
       faq: {
         title: 'Preguntas frecuentes',
@@ -254,7 +254,7 @@ export const messages = {
           },
           delivery: {
             q: '¿Lleváis los colchones y las camas a domicilio?',
-            a: 'Sí. Te llevamos la compra a casa y te la montamos: camas, canapés, somieres y colchones.',
+            a: 'Sí. Te llevamos la compra a casa y te la montamos: camas, canapés, somieres y colchones. La entrega es gratuita en Valls, el Alt Camp y zonas cercanas.',
           },
           oldMattress: {
             q: '¿Os podéis llevar el colchón viejo?',
