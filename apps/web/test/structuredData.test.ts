@@ -26,7 +26,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('structured data', () => {
   it('describes the shop as a local business in Valls with its hours', () => {
-    const store = storeJsonLd();
+    const store = storeJsonLd('ca');
     expect(store).toMatchObject({
       '@type': 'FurnitureStore',
       '@id': STORE_ID,
@@ -42,7 +42,7 @@ describe('structured data', () => {
   });
 
   it('gives a product its Catalan name, pictures and a single price', () => {
-    expect(productJsonLd(product())).toMatchObject({
+    expect(productJsonLd(product(), 'ca')).toMatchObject({
       '@type': 'Product',
       name: 'Matalàs Visco Confort',
       category: 'Matalàs',
@@ -52,13 +52,25 @@ describe('structured data', () => {
   });
 
   it('gives a product with sizes its price range', () => {
-    const ld = productJsonLd(product({ sizes: [size(90, 190, 399), size(150, 190, 699)] }));
+    const ld = productJsonLd(product({ sizes: [size(90, 190, 399), size(150, 190, 699)] }), 'ca');
     expect(ld['offers']).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 399, highPrice: 699, offerCount: 2 });
     expect(ld['size']).toEqual(['90 × 190 cm', '150 × 190 cm']);
   });
 
+  it('is in Spanish, with the Spanish URL, on Spanish pages', () => {
+    expect(storeJsonLd('es')).toMatchObject({ url: 'https://festdescans.com/es' });
+    expect(productJsonLd(product(), 'es')).toMatchObject({
+      name: 'Colchón Visco Confort',
+      category: 'Colchón',
+      url: 'https://festdescans.com/es/products/colchon-visco-confort',
+    });
+    expect(faqJsonLd('es')['mainEntity']).toContainEqual(
+      expect.objectContaining({ name: '¿Puedo probar los colchones antes de comprarlos?' }),
+    );
+  });
+
   it('lists every FAQ question with its answer', () => {
-    const faq = faqJsonLd();
+    const faq = faqJsonLd('ca');
     expect(faq['@type']).toBe('FAQPage');
     expect(faq['mainEntity']).toContainEqual(
       expect.objectContaining({ name: 'Puc provar els matalassos abans de comprar-los?' }),
@@ -66,7 +78,7 @@ describe('structured data', () => {
   });
 
   it('cannot close the <script> tag it is written in', () => {
-    const json = serializeJsonLd(productJsonLd(product({ description: '</script><script>alert(1)</script>', translations: {} })));
+    const json = serializeJsonLd(productJsonLd(product({ description: '</script><script>alert(1)</script>', translations: {} }), 'ca'));
     expect(json).not.toContain('</script>');
     expect(JSON.parse(json).description).toBe('</script><script>alert(1)</script>');
   });
@@ -95,7 +107,7 @@ describe('llms.txt', () => {
     expect(text).toContain('Carrer Lluís Homs, 3, 43800 Valls');
     expect(text).toContain('Tienda de colchones en Valls');
     expect(text).toContain(
-      '- [Matalàs Visco Confort (Colchón Visco Confort)](https://festdescans.com/products/colchon-visco-confort): Matalàs, des de 399,00',
+      '- [Matalàs Visco Confort](https://festdescans.com/products/colchon-visco-confort) · [Colchón Visco Confort](https://festdescans.com/es/products/colchon-visco-confort): Matalàs / Colchón, des de 399,00',
     );
   });
 

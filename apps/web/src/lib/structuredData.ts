@@ -1,13 +1,13 @@
 import type { Product } from '@festpage/types';
-import { messages } from '@/i18n/messages';
+import { localePath } from '@/i18n/locale';
+import { messages, type Locale } from '@/i18n/messages';
 import { localizeProduct } from '@/lib/localizeProduct';
 import { SITE_URL } from '@/lib/site';
 import { STORE } from '@/lib/store';
 
 /**
  * schema.org data (JSON-LD) that tells search engines and AI assistants what the site is about: the shop (a local
- * business with address, hours and map), each product with its price, and the home page FAQ. Catalan, like the
- * rest of the metadata (see arch-i18n).
+ * business with address, hours and map), each product with its price, and the home page FAQ, in the page's language.
  */
 
 type JsonLd = Record<string, unknown>;
@@ -15,13 +15,12 @@ type JsonLd = Record<string, unknown>;
 /** The shop's id: other objects (products, FAQ) point to it instead of repeating it. */
 export const STORE_ID = `${SITE_URL}/#store`;
 
-const ca = messages.ca;
-
 function openingHours(days: string[], ranges: readonly (readonly [string, string])[]) {
   return ranges.map(([opens, closes]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: days, opens, closes }));
 }
 
-export function storeJsonLd(): JsonLd {
+export function storeJsonLd(locale: Locale): JsonLd {
+  const t = messages[locale];
   return {
     '@context': 'https://schema.org',
     // No schema.org type for a mattress shop: FurnitureStore is the closest (Google lists it for bedding shops).
@@ -29,9 +28,9 @@ export function storeJsonLd(): JsonLd {
     '@id': STORE_ID,
     name: STORE.name,
     alternateName: `${STORE.name} — ${STORE.legalTagline}`,
-    description: ca.meta.description,
-    slogan: `${ca.home.brandStrip.line1} ${ca.home.brandStrip.line2}`,
-    url: `${SITE_URL}/`,
+    description: t.meta.description,
+    slogan: `${t.home.brandStrip.line1} ${t.home.brandStrip.line2}`,
+    url: `${SITE_URL}${localePath(locale, '/')}`,
     logo: `${SITE_URL}/Logo.PNG`,
     image: [`${SITE_URL}/store/facade-1.jpg`, `${SITE_URL}/store/interior-1.jpg`],
     telephone: STORE.phone.replace(/\s/g, ''),
@@ -62,9 +61,9 @@ export function storeJsonLd(): JsonLd {
   };
 }
 
-export function productJsonLd(product: Product): JsonLd {
-  const p = localizeProduct(product, 'ca');
-  const url = `${SITE_URL}/products/${encodeURIComponent(p.slug)}`;
+export function productJsonLd(product: Product, locale: Locale): JsonLd {
+  const p = localizeProduct(product, locale);
+  const url = `${SITE_URL}${localePath(locale, `/products/${encodeURIComponent(p.slug)}`)}`;
   const prices = p.sizes.length > 0 ? p.sizes.map((s) => s.price) : [p.price];
   const low = Math.min(...prices);
   const high = Math.max(...prices);
@@ -74,7 +73,7 @@ export function productJsonLd(product: Product): JsonLd {
     '@id': `${url}#product`,
     name: p.name,
     ...(p.description?.trim() ? { description: p.description.trim() } : {}),
-    category: ca.product.categories[p.category],
+    category: messages[locale].product.categories[p.category],
     url,
     ...(p.images.length > 0 ? { image: p.images.map((i) => i.url) } : {}),
     ...(p.sizes.length > 0 ? { size: p.sizes.map((s) => `${s.width} × ${s.length} cm`) } : {}),
@@ -101,13 +100,14 @@ export function productJsonLd(product: Product): JsonLd {
   };
 }
 
-export function faqJsonLd(): JsonLd {
+export function faqJsonLd(locale: Locale): JsonLd {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    '@id': `${SITE_URL}/#faq`,
+    '@id': `${SITE_URL}${localePath(locale, '/')}#faq`,
+    inLanguage: locale,
     about: { '@id': STORE_ID },
-    mainEntity: Object.values(ca.home.faq.items).map(({ q, a }) => ({
+    mainEntity: Object.values(messages[locale].home.faq.items as Record<string, { q: string; a: string }>).map(({ q, a }) => ({
       '@type': 'Question',
       name: q,
       acceptedAnswer: { '@type': 'Answer', text: a },

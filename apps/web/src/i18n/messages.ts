@@ -8,6 +8,11 @@ export const messages = {
       description:
         'Centre Tècnic del Descans a Valls, Tarragona. Llits, matalassos i coixins de qualitat. Assessorament a la botiga i entrega gratuïta amb muntatge.',
     },
+    notFound: {
+      title: 'Pàgina no trobada',
+      text: "Aquesta pàgina no existeix o el producte ja no és al catàleg.",
+      cta: 'Veure el catàleg',
+    },
     nav: {
       catalog: 'Catàleg',
       contact: 'Contacte',
@@ -140,6 +145,9 @@ export const messages = {
     },
     products: {
       title: 'Catàleg',
+      metaTitle: 'Catàleg de llits, matalassos i coixins',
+      metaDescription:
+        'Catàleg de Fest Descans a Valls: matalassos viscoelàstics, de làtex i de molles ensacades, llits, canapès, somiers articulats i coixins. Vine a provar-los a la botiga.',
       filters: {
         all: 'Tots',
         beds: 'Llits',
@@ -174,6 +182,11 @@ export const messages = {
       titleTemplate: '%s | Fest Descans',
       description:
         'Centro Técnico de descanso en Valls, Tarragona. Camas, colchones y almohadas de calidad. Asesoramiento en tienda y entrega gratuita con montaje.',
+    },
+    notFound: {
+      title: 'Página no encontrada',
+      text: 'Esta página no existe o el producto ya no está en el catálogo.',
+      cta: 'Ver el catálogo',
     },
     nav: {
       catalog: 'Catálogo',
@@ -307,6 +320,9 @@ export const messages = {
     },
     products: {
       title: 'Catálogo',
+      metaTitle: 'Catálogo de camas, colchones y almohadas',
+      metaDescription:
+        'Catálogo de Fest Descans en Valls: colchones viscoelásticos, de látex y de muelles ensacados, camas, canapés, somieres articulados y almohadas. Ven a probarlos a la tienda.',
       filters: {
         all: 'Todos',
         beds: 'Camas',

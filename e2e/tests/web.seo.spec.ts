@@ -23,8 +23,40 @@ test('a product page has the product and its structured data', async ({ request 
   expect(html).toContain('"@type":"AggregateOffer"');
 });
 
-test('an unknown product is a real 404', async ({ request }) => {
-  expect((await request.get('/products/no-existeix')).status()).toBe(404);
+test('unknown products and pages are a real 404, in both languages', async ({ request }) => {
+  for (const path of ['/products/no-existeix', '/es/products/no-existe', '/no-existeix', '/es/no-existe', '/xx/products']) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+});
+
+test('the Spanish pages are in Spanish, with their own URL and hreflang', async ({ request }) => {
+  const html = await (await request.get('/es/products')).text();
+  expect(html).toContain('<html lang="es"');
+  expect(html).toContain('<title>Catálogo de camas, colchones y almohadas | Fest Descans</title>');
+  expect(html).toContain('<link rel="canonical" href="https://festdescans.com/es/products"/>');
+  expect(html).toContain('<link rel="alternate" hrefLang="ca" href="https://festdescans.com/products"/>');
+  expect(html).toContain('href="/es/products/producto-p1"');
+  // The product's Spanish base name.
+  expect(html).toContain('Colchón viscoelástico de alta densidad');
+
+  const home = await (await request.get('/es')).text();
+  expect(home).toContain('Tienda de colchones en Valls');
+  expect(home).toContain('¿Puedo probar los colchones antes de comprarlos?');
+});
+
+test('the Catalan pages keep their URL and point to the Spanish version', async ({ request }) => {
+  const html = await (await request.get('/products/producto-p1')).text();
+  expect(html).toContain('<html lang="ca"');
+  expect(html).toContain('<link rel="alternate" hrefLang="es" href="https://festdescans.com/es/products/producto-p1"/>');
+  const ca = await request.get('/ca/products', { maxRedirects: 0 });
+  expect(ca.status()).toBe(308);
+  expect(ca.headers()['location']).toBe('/products');
+});
+
+test('the sitemap lists both languages', async ({ request }) => {
+  const xml = await (await request.get('/sitemap.xml')).text();
+  expect(xml).toContain('<loc>https://festdescans.com/es/products/producto-p1</loc>');
+  expect(xml).toContain('hreflang="es"');
 });
 
 test('llms.txt lists the products', async ({ request }) => {

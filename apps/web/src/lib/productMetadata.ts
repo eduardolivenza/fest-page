@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { Product } from '@festpage/types';
-import { messages } from '@/i18n/messages';
+import { localeAlternates, localePath, OG_LOCALE } from '@/i18n/locale';
+import { messages, type Locale } from '@/i18n/messages';
 import { localizeProduct } from '@/lib/localizeProduct';
 
 /** Search engines show about this many characters of a description. */
@@ -15,27 +16,28 @@ function summarize(text: string): string {
 }
 
 /**
- * Title, description and share preview of a product page. Metadata is always Catalan (see arch-i18n):
- * the Catalan translation where there is one, the Spanish base text otherwise.
+ * Title, description and share preview of a product page in `locale`: the product's text in that language where there
+ * is one, the Spanish base text otherwise (see arch-i18n).
  */
-export function productMetadata(product: Product): Metadata {
-  const p = localizeProduct(product, 'ca');
-  const t = messages.ca.product;
+export function productMetadata(product: Product, locale: Locale): Metadata {
+  const p = localizeProduct(product, locale);
+  const t = messages[locale].product;
   const description = p.description?.trim()
     ? summarize(p.description)
     : t.metaFallback.replace('{category}', t.categories[p.category]);
   const image = p.images[0];
+  const path = `/products/${encodeURIComponent(p.slug)}`;
   return {
     title: p.name,
     description,
-    alternates: { canonical: `/products/${encodeURIComponent(p.slug)}` },
+    alternates: localeAlternates(locale, path),
     openGraph: {
       type: 'website',
       siteName: 'Fest Descans',
-      locale: 'ca_ES',
+      locale: OG_LOCALE[locale],
       title: p.name,
       description,
-      url: `/products/${encodeURIComponent(p.slug)}`,
+      url: localePath(locale, path),
       ...(image ? { images: [{ url: image.url, alt: image.alt ?? p.name }] } : {}),
     },
   };

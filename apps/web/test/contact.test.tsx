@@ -8,8 +8,8 @@ async function renderContactPage() {
   // Fresh modules so the Turnstile site key (read at import time) follows the stubbed env.
   vi.resetModules();
   const { LanguageProvider } = await import('@/i18n');
-  const { default: ContactPage } = await import('@/app/contact/page');
-  render(<LanguageProvider><ContactPage /></LanguageProvider>);
+  const { default: ContactPage } = await import('@/app/[locale]/contact/page');
+  render(<LanguageProvider locale="ca"><ContactPage /></LanguageProvider>);
 }
 
 function fillForm() {
