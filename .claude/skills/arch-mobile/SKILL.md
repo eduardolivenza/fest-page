@@ -61,9 +61,9 @@ pnpm --filter @festpage/e2e exec playwright show-report  # after a failure (scre
 - `e2e/tests/support.ts`: `mockApi(page)` (fixtures for every endpoint the apps call), `loginAdmin(page)` (puts a
   token in `localStorage`), `expectFitsPhone(page)` (rules 1–3 above; the failure lists each offending element
   and by how many px).
-- `e2e/tests/web.phone.spec.ts` / `admin.phone.spec.ts`: one "fits a phone" test per page, plus the admin menu
-  and reachability tests. `web.seo.spec.ts`: the raw HTML (what a crawler without JavaScript reads) has the products,
-  the JSON-LD and the FAQ; unknown products are a 404; `llms.txt` lists the products.
+- `e2e/tests/web.phone.spec.ts` / `admin.phone.spec.ts`: one "fits a phone" test per page (web: every page in
+  Catalan and under `/es`), the web language switch, plus the admin menu and reachability tests. `web.seo.spec.ts`: the raw HTML (what a crawler without JavaScript reads) has the products,
+  the JSON-LD and the FAQ in each language, hreflang/canonical, `/ca` redirects, 404s, sitemap and `llms.txt`.
 - **A new page gets a line in the `PAGES` list** of its spec (and its API calls a branch in `apiAnswer`). A new
   component with actions gets an assertion that the action is `toBeInViewport()`.
 - CI: step **Phone layout** in `pr-checks.yml` (job "Checks", after Build); on failure the HTML report with

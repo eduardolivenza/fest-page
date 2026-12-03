@@ -7,7 +7,7 @@ import { localizeProduct } from '@/lib/localizeProduct';
 
 /** `fetched` comes from the server (see ../page.tsx), so the product is in the HTML. */
 export function ProductDetail({ product: fetched }: { product: Product }) {
-  const { t, locale } = useT();
+  const { t, locale, href } = useT();
   const p = t.product;
   const priceLocale = locale === 'ca' ? 'ca-ES' : 'es-ES';
 
@@ -85,7 +85,7 @@ export function ProductDetail({ product: fetched }: { product: Product }) {
 
           <div className="mt-8 space-y-3">
             <a
-              href="/contact"
+              href={href('/contact')}
               className="block w-full rounded-xl bg-brand-blue-700 px-6 py-4 text-center font-semibold text-white transition-colors hover:bg-brand-blue-800"
             >
               {p.cta}

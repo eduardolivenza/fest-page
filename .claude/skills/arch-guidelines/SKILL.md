@@ -11,7 +11,7 @@ The server is small (3.2 GB RAM, HDD) and run by one person. Prefer **simple, bo
 
 | Change | Location |
 |---|---|
-| New public page | `apps/web/src/app/<route>/page.tsx` (server: metadata) + `_components/<Name>Content.tsx` (client) |
+| New public page | `apps/web/src/app/[locale]/<route>/page.tsx` (server: `generateMetadata` with `localeAlternates`) + `_components/<Name>Content.tsx` (client); add it to `sitemap.ts` |
 | New admin page | `apps/admin/src/app/dashboard/<route>/page.tsx` ('use client') + nav entry in `dashboard/layout.tsx` |
 | New endpoint | use case interface in `application/port/in`, logic in `application/service` (+ domain record methods), controller + request/response records in `adapter/in/web/<area>/` under `/api/...` (admin: `/api/admin/...`); new beans wired in `bootstrap/UseCaseConfiguration` |
 | New outbound dependency (DB table, external API) | port interface in `application/port/out`, implementation in an `adapter/out/<technology>` package, in-memory fake in `src/test/.../application/fakes` |
@@ -40,7 +40,7 @@ Don't add a new app, database, cache, queue or external SaaS without discussing 
 ## Frontend
 
 - Fetch through `src/lib/api.ts` helpers; handle loading, empty and error states; never let a failed API call crash a page.
-- Public site: every text through `useT()`. Admin: Spanish text inline.
+- Public site: every text through `useT()`, every internal link through its `href()` (keeps the language). Admin: Spanish text inline.
 - Use `@festpage/ui` components and brand tokens; no new CSS framework or component library.
 - Destructive admin actions: confirmation + disabled state while running.
 - Every page works on a phone (360 px): mobile-first classes, nothing off-screen or cut off, every action reachable. New page → add it to the phone-layout check (`arch-mobile`).

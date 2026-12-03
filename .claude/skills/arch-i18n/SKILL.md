@@ -1,78 +1,84 @@
 ---
 name: arch-i18n
-description: How Catalan/Spanish translations work in the FestPage public site (apps/web) — the single messages file, the useT() hook, the language switcher, and the trade-offs (no URL locales, Catalan metadata). Use when adding or changing any user-visible text in apps/web.
+description: How Catalan/Spanish works in the FestPage public site (apps/web) — language in the URL (Catalan unprefixed, Spanish under /es) via src/proxy.ts and app/[locale], hreflang/canonical metadata, the single messages file, the useT() hook with href(), and the language switcher. Use when adding or changing any user-visible text, page or link in apps/web.
 ---
 
 # FestPage — i18n Architecture
 
-Languages supported: **Catalan (ca)** — default, **Spanish (es)**.
+Languages: **Catalan (ca)**, the default, and **Spanish (es)**. The admin app is Spanish-only and does not use this.
 
-## Single source of truth
+## Language in the URL
 
-All translatable strings live in **one file**:
+| URL | Language | How |
+|---|---|---|
+| `/`, `/products`, `/products/<slug>`, `/contact` | Catalan | `src/proxy.ts` **rewrites** to `/ca/...` (browser keeps the URL) |
+| `/es`, `/es/products`, `/es/products/<slug>`, `/es/contact` | Spanish | served as is |
+| `/ca/...` | — | **308** to the unprefixed URL (no duplicate pages for search engines) |
+| files (`*.jpg`, `robots.txt`, `sitemap.xml`, `llms.txt`, `.well-known/*`), `/_next/*` | — | not touched (proxy `matcher`) |
 
-```
-apps/web/src/i18n/messages.ts
-```
+Pages live in `apps/web/src/app/[locale]/`; `[locale]/layout.tsx` is the **root layout** (`<html lang={locale}>`), with
+`generateStaticParams` = ca/es and `dynamicParams = false`, so any other first segment is a 404. Unknown URLs inside a
+language hit `[locale]/[...rest]/page.tsx` → `notFound()` → `[locale]/not-found.tsx` (translated). Catalan URLs are the
+ones that existed before Spanish had its own (keep them stable: they are indexed).
 
-Structure mirrors the page/section hierarchy:
-```
-messages.ca / messages.es
-  meta        — page <title> and description
-  nav         — navbar links
-  footer      — footer sections
-  home        — hero, categories, featured, gallery, brandStrip
-  contact     — labels, hours, form, map
-  products    — title, filters, empty state
-  product     — category labels, stock, sizes, CTA
-```
+No language detection (Accept-Language, cookies): the URL alone decides, so every URL always shows the same language to
+people and crawlers. Product slugs are shared by both languages. A slug or page path must not contain a dot (the proxy
+treats those as files).
 
-Adding a new string: add it to **both** `ca` and `es` objects in `messages.ts`. The `Messages` type is the Catalan shape, so missing Spanish keys are not always a type error: the test `apps/web/test/messages.test.ts` checks that both languages have exactly the same keys and no empty strings. Run `pnpm --filter @festpage/web test`.
+Helpers in `src/i18n/locale.ts` (server and browser): `localePath(locale, path)` (`/products?x` → `/es/products?x`),
+`unprefixedPath(path)`, `localeAlternates(locale, path)` → `{ canonical, languages: { ca, es, 'x-default' } }`,
+`isLocale`, `LOCALES`, `OG_LOCALE`. Paths passed to them are the Catalan (unprefixed) ones.
+
+## Search engines
+
+- Every page's `generateMetadata` returns `alternates: localeAlternates(locale, path)`: canonical + `hreflang` for ca, es
+  and x-default (Catalan). Titles, descriptions and Open Graph (`ca_ES`/`es_ES`) come from `messages[locale]`.
+- `sitemap.ts` lists every page in both languages with `alternates.languages`.
+- JSON-LD (`lib/structuredData.ts`) takes the locale: texts and URLs of that language.
+- `llms.txt` is one bilingual file.
+
+## Texts: single source of truth
+
+All translatable strings live in **one file**, `apps/web/src/i18n/messages.ts`, `messages.ca` / `messages.es`:
+`meta`, `notFound`, `nav`, `footer`, `home` (hero, categories, featured, gallery, about, faq, brandStrip), `contact`,
+`products` (incl. `metaTitle`/`metaDescription`), `product`.
+
+Adding a string: add it to **both** `ca` and `es`. `apps/web/test/messages.test.ts` checks both have exactly the same
+keys and no empty strings (it doesn't look inside arrays: use objects, like `home.faq.items`).
 
 ## Product content (names and descriptions)
 
-Product text comes from the API, not from `messages.ts`. `Product.name`/`description` are the **Spanish** base text (the catalogue was written in Spanish); `Product.translations` holds other languages by locale (`{ ca: { name, description } }`, table `ProductTranslation`, edited in the admin as "Nombre/Descripción (catalán)"). `apps/web/src/lib/localizeProduct.ts` picks the visitor's language field by field and falls back to Spanish; use it wherever product text is rendered (`ProductCard` in home and catalogue, `ProductDetail`). Supported translation locales: `Product.TRANSLATION_LOCALES` in the api (adding one: that set, the `translations` type in `packages/types`, the admin form fields; no schema change).
+Product text comes from the API, not from `messages.ts`. `Product.name`/`description` are the **Spanish** base text;
+`Product.translations` holds other languages (`{ ca: { name, description } }`, edited in the admin as "Nombre/Descripción
+(catalán)"). `apps/web/src/lib/localizeProduct.ts` picks the page's language field by field and falls back to Spanish;
+use it wherever product text is rendered or put in metadata. Supported translation locales: `Product.TRANSLATION_LOCALES`
+in the api (adding one: that set, the `translations` type in `packages/types`, the admin form fields; no schema change).
 
-## Context + hook
+## In components
 
-```
-apps/web/src/i18n/index.tsx
-```
-
-- `<LanguageProvider>` — wraps the entire app in `layout.tsx`. Reads locale from `localStorage` (`lang`) on mount. Updates `<html lang>` attribute reactively.
-- `useT()` — returns `{ t, locale, setLocale }`.
-  - `t` is typed as `Messages` (the Catalan shape), so all keys are autocompleted.
-  - `locale` is `'ca' | 'es'`.
-
-## Language switcher
-
-`apps/web/src/components/LanguageSwitcher.tsx` — rendered inside the Navbar, top-right.  
-Calls `setLocale('ca' | 'es')`, which updates context + localStorage.
-
-## Default language
-
-**Catalan** (`'ca'`) is the default on first visit and in `<html lang>`.  
-The `layout.tsx` metadata is also written in Catalan.
-
-## Limitations (by design)
-
-- **No URL-based routing** (`/ca/`, `/es/`). Language is purely client-side.  
-  Consequence: SEO metadata is always in Catalan; page titles don't change per language.
-- **No SSR language detection** (no cookie on first render). The initial render is always Catalan; the correct language loads after hydration if the user had a stored preference.
-- These are intentional trade-offs for simplicity. If URL-based i18n is needed in the future, migrate to `next-intl` (Next 16 calls middleware `proxy`).
-
-## How to use in a new component
+`src/i18n/index.tsx`: `<LanguageProvider locale>` (the root layout passes the URL's language) and
+`useT()` → `{ t, locale, href }`. `t` is typed as the Catalan shape. **Every internal link goes through `href()`**
+(`href('/products?category=BED')` → `/es/products?category=BED` on Spanish pages):
 
 ```tsx
 'use client';
+import Link from 'next/link';
 import { useT } from '@/i18n';
 
 export function MyComponent() {
-  const { t } = useT();
-  return <h1>{t.nav.catalog}</h1>;
+  const { t, href } = useT();
+  return <Link href={href('/products')}>{t.nav.catalog}</Link>;
 }
 ```
 
-Server components cannot use `useT()`. Pass translated strings as props from a client wrapper, or keep server-only text hardcoded in Catalan.
+Server components can't use `useT()`: take `locale` from `params` (validate with `isLocale`) and read `messages[locale]`.
 
-The admin app is Spanish-only and does not use this system.
+`src/components/LanguageSwitcher.tsx`: plain `<a hreflang>` links to the same page in the other language, keeping the
+query (`useSearchParams` in `<Suspense>`; the fallback, used on the prerendered contact page, drops it). It reads
+`usePathname()` through `unprefixedPath()`, so the server's rewritten path (`/ca/...`) and the browser's (`/...`) give
+the same link (no hydration mismatch).
+
+## Adding a language
+
+Add it to `Locale`/`messages`, `LOCALES`, `isLocale`, `OG_LOCALE`, the proxy (served as is, like `/es`), the switcher
+label, and `TRANSLATION_LOCALES` in the api if products get their own text.

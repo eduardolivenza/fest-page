@@ -22,21 +22,23 @@ New API calls go through these helpers, not raw `fetch` in components. `NEXT_PUB
 ## web structure
 
 ```
+src/proxy.ts                 language in the URL: /es/... as is, /ca/... → 308 to unprefixed, rest rewritten to /ca/... (arch-i18n)
 src/app/
-  layout.tsx                 server: metadata + share preview (Catalan), shop JSON-LD, <LanguageProvider>, Navbar, Footer
-  page.tsx                   server: fetches featured products, FAQ JSON-LD → _components/HomeContent.tsx ('use client')
-  products/page.tsx          server: reads ?category=, fetches → _components/ProductsContent.tsx
-  products/[slug]/page.tsx   server: fetches (react cache, shared with generateMetadata), product JSON-LD, notFound() → _components/ProductDetail.tsx
-  contact/page.tsx           'use client' (form + Turnstile)
-  sitemap.ts, robots.ts, llms.txt/route.ts   for search engines and AI assistants
+  [locale]/layout.tsx        root layout (ca|es only, dynamicParams=false): <html lang>, metadata + share preview, shop JSON-LD, <LanguageProvider locale>, Navbar, Footer
+  [locale]/page.tsx          server: fetches featured products, FAQ JSON-LD → _components/HomeContent.tsx ('use client')
+  [locale]/products/page.tsx          server: reads ?category=, fetches → _components/ProductsContent.tsx
+  [locale]/products/[slug]/page.tsx   server: fetches (react cache, shared with generateMetadata), product JSON-LD, notFound() → _components/ProductDetail.tsx
+  [locale]/contact/page.tsx  'use client' (form + Turnstile); metadata in contact/layout.tsx
+  [locale]/[...rest]/page.tsx + [locale]/not-found.tsx   404 for unknown URLs, in the page's language
+  sitemap.ts, robots.ts, llms.txt/route.ts   for search engines and AI assistants (not per language; both languages inside)
 src/components/  Navbar, Footer, LanguageSwitcher, Turnstile ('use client', they use useT()); JsonLd (server)
 src/lib/store.ts            the shop's address, phone, hours, map, Google Business link (one place)
-src/lib/structuredData.ts   schema.org JSON-LD: FurnitureStore, Product (+ Offer/AggregateOffer), FAQPage
-src/i18n/        messages.ts + LanguageProvider/useT (see arch-i18n)
+src/lib/structuredData.ts   schema.org JSON-LD per language: FurnitureStore, Product (+ Offer/AggregateOffer), FAQPage
+src/i18n/        messages.ts, locale.ts (URL helpers) + LanguageProvider/useT (see arch-i18n)
 public/.well-known/security.txt  (expires 2027-10-31, renew yearly)
 ```
 
-Pattern for a page: `page.tsx` stays a **server component** that exports `metadata`, fetches what the page shows and renders a client component from `_components/` that translates it (`useT()`). A component using `useSearchParams` must be inside `<Suspense>`.
+Pattern for a page: `page.tsx` (under `app/[locale]/`) stays a **server component** that exports `generateMetadata` (with `alternates: localeAlternates(locale, path)`), fetches what the page shows and renders a client component from `_components/` that translates it (`useT()`). Internal links always go through `href()` from `useT()`. A component using `useSearchParams` must be inside `<Suspense>`.
 
 ## admin structure
 
