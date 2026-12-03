@@ -22,7 +22,7 @@ export const messages = {
       tagline: 'Centre Tècnic del Descans.',
       since: 'Especialistes en descans des de 1999.',
       products: 'Productes',
-      bedsAndCanapes: 'Llits i canapès',
+      bedsAndCanapes: 'Bases i somiers',
       mattresses: 'Matalassos',
       pillows: 'Coixins',
       accessories: 'Accessoris',
@@ -44,7 +44,7 @@ export const messages = {
       },
       categories: {
         title: 'Les nostres categories',
-        beds: { label: 'Llits', sub: 'Estructures, canapès i sommiers articulats' },
+        beds: { label: 'Bases i somiers', sub: 'Llits, canapès i somiers articulats' },
         mattresses: { label: 'Matalassos', sub: 'Viscoelàstic, làtex natural, molles ensacades' },
         pillows: { label: 'Coixins', sub: 'Cervicals, de fibra, de làtex i de plomes' },
       },
@@ -121,7 +121,7 @@ export const messages = {
         'Catàleg de Fest Descans a Valls: matalassos viscoelàstics, de làtex i de molles ensacades, llits, canapès, somiers articulats i coixins. Vine a provar-los a la botiga.',
       filters: {
         all: 'Tots',
-        beds: 'Llits',
+        beds: 'Bases i somiers',
         mattresses: 'Matalassos',
         pillows: 'Coixins',
         accessories: 'Accessoris',
@@ -131,7 +131,7 @@ export const messages = {
     product: {
       notFound: 'Producte no trobat',
       categories: {
-        BED: 'Llit',
+        BED: 'Bases i somiers',
         MATTRESS: 'Matalàs',
         PILLOW: 'Coixí',
         ACCESSORY: 'Accessori',
@@ -169,7 +169,7 @@ export const messages = {
       tagline: 'Centro Técnic del Descanso.',
       since: 'Especialistas en descanso desde 1999.',
       products: 'Productos',
-      bedsAndCanapes: 'Camas y canapés',
+      bedsAndCanapes: 'Bases y somieres',
       mattresses: 'Colchones',
       pillows: 'Almohadas',
       accessories: 'Accesorios',
@@ -191,7 +191,7 @@ export const messages = {
       },
       categories: {
         title: 'Nuestras categorías',
-        beds: { label: 'Camas', sub: 'Estructuras, canapés y somieres articulados' },
+        beds: { label: 'Bases y somieres', sub: 'Camas, canapés y somieres articulados' },
         mattresses: { label: 'Colchones', sub: 'Viscoelástico, látex natural, muelles ensacados' },
         pillows: { label: 'Almohadas', sub: 'Cervicales, de fibra, de látex y de plumas' },
       },
@@ -268,7 +268,7 @@ export const messages = {
         'Catálogo de Fest Descans en Valls: colchones viscoelásticos, de látex y de muelles ensacados, camas, canapés, somieres articulados y almohadas. Ven a probarlos a la tienda.',
       filters: {
         all: 'Todos',
-        beds: 'Camas',
+        beds: 'Bases y somieres',
         mattresses: 'Colchones',
         pillows: 'Almohadas',
         accessories: 'Accesorios',
@@ -278,7 +278,7 @@ export const messages = {
     product: {
       notFound: 'Producto no encontrado',
       categories: {
-        BED: 'Cama',
+        BED: 'Bases y somieres',
         MATTRESS: 'Colchón',
         PILLOW: 'Almohada',
         ACCESSORY: 'Accesorio',

@@ -20,7 +20,7 @@ const SPANISH: ProductCardLabels = {
   featured: 'Destacado',
   numberLocale: 'es-ES',
   categories: {
-    BED: 'Cama',
+    BED: 'Bases y somieres',
     MATTRESS: 'Colchón',
     PILLOW: 'Almohada',
     ACCESSORY: 'Accesorio',

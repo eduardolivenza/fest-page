@@ -83,7 +83,7 @@ export function HomeContent({ featured, faqs }: { featured: Product[]; faqs: (Fa
               <div className="relative aspect-[3/4]">
                 <Image
                   src={cat.img}
-                  alt={cat.label}
+                  alt={`${cat.label}: ${cat.sub}`}
                   fill
                   className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />

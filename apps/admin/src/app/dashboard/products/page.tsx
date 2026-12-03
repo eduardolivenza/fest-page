@@ -7,7 +7,7 @@ import { apiFetch } from '@/lib/api';
 import type { Product, PaginatedResponse } from '@festpage/types';
 
 const CATEGORY_LABELS: Record<Product['category'], string> = {
-  BED: 'Cama', MATTRESS: 'Colchón', PILLOW: 'Almohada', ACCESSORY: 'Accesorio',
+  BED: 'Bases y somieres', MATTRESS: 'Colchón', PILLOW: 'Almohada', ACCESSORY: 'Accesorio',
 };
 
 export default function ProductsPage() {

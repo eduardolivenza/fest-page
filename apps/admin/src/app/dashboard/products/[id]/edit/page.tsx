@@ -97,7 +97,7 @@ export default function EditProductPage() {
             onChange={(e) => setCategory(e.target.value)}
             className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2.5 outline-hidden focus:border-brand-blue-500"
           >
-            <option value="BED">Cama</option>
+            <option value="BED">Bases y somieres</option>
             <option value="MATTRESS">Colchón</option>
             <option value="PILLOW">Almohada</option>
             <option value="ACCESSORY">Accesorio</option>

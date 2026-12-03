@@ -46,3 +46,19 @@ describe('catalogue product cards', () => {
     expect(card.textContent).toContain('Destacado');
   });
 });
+
+describe('beds category', () => {
+  it('is called "Bases i somiers" / "Bases y somieres" on the cards and filters', () => {
+    const bed = { ...product, category: 'BED', featured: false } as Product;
+    for (const [locale, label] of [['ca', 'Bases i somiers'], ['es', 'Bases y somieres']] as const) {
+      render(
+        <LanguageProvider locale={locale}>
+          <ProductsContent products={[bed]} activeCategory="" />
+        </LanguageProvider>,
+      );
+      expect(screen.getByRole('article').textContent).toContain(label);
+      expect(screen.getByRole('link', { name: label }).getAttribute('href')).toContain('category=BED');
+      cleanup();
+    }
+  });
+});

@@ -15,6 +15,9 @@ test('the home HTML has the featured products and the FAQ', async ({ request }) 
   const html = await (await request.get('/')).text();
   expect(html).toContain('href="/products/producto-p1"');
   expect(html).toContain('Botiga de matalassos a Valls');
+  // The beds category is "Bases i somiers", and "llits" is still in the text and the picture's alt for search.
+  expect(html).toContain('>Bases i somiers<');
+  expect(html).toContain('alt="Bases i somiers: Llits, canapès i somiers articulats"');
   expect(html).toContain('"@type":"FAQPage"');
   expect(html).toContain('"name":"Puc provar els matalassos?"');
 });
