@@ -15,8 +15,7 @@ export default function ContactPage() {
 
   const hours = [
     { days: c.hours.weekdays, time: '10:00 – 14:00 / 16:30 – 20:00' },
-    { days: c.hours.saturday, time: '10:00 – 14:00' },
-    { days: c.hours.sunday, time: c.hours.closed },
+    { days: c.hours.weekend, time: c.hours.closed },
   ];
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

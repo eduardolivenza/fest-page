@@ -227,8 +227,8 @@ export function HomeContent({ featured, faqs }: { featured: Product[]; faqs: (Fa
             <a href="tel:+34977608088" className="flex items-center gap-2 hover:text-white">
               <span>📞</span> +34 977 608 088
             </a>
-            <a href="mailto:info@fest.cat" className="flex items-center gap-2 hover:text-white">
-              <span>✉️</span> info@fest.cat
+            <a href="mailto:contact@fest.cat" className="flex items-center gap-2 hover:text-white">
+              <span>✉️</span> contact@fest.cat
             </a>
             <Link href={href('/contact')} className="flex items-center gap-2 hover:text-white">
               <span>📍</span> {h.brandStrip.directions}

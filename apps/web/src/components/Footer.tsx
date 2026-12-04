@@ -19,7 +19,7 @@ export function Footer() {
             </p>
             <div className="mt-4 space-y-1 text-sm">
               <p><a href="tel:+34977608088" className="hover:text-white">📞 +34 977 608 088</a></p>
-              <p><a href="mailto:info@fest.cat" className="hover:text-white">✉️ info@fest.cat</a></p>
+              <p><a href="mailto:contact@fest.cat" className="hover:text-white">✉️ contact@fest.cat</a></p>
             </div>
           </div>
 
@@ -42,8 +42,8 @@ export function Footer() {
             <ul className="mt-4 space-y-2 text-sm">
               <li className="font-semibold text-blue-100">{t.footer.weekdays}</li>
               <li>10:00 – 14:00 / 16:30 – 20:00</li>
-              <li className="font-semibold text-blue-100">{t.footer.saturday}</li>
-              <li>10:00 – 14:00</li>
+              <li className="font-semibold text-blue-100">{t.footer.weekend}</li>
+              <li>{t.footer.closed}</li>
             </ul>
           </div>
         </div>

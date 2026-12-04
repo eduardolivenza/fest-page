@@ -28,7 +28,8 @@ export const messages = {
       accessories: 'Accessoris',
       store: 'Botiga',
       weekdays: 'Dl – Dv',
-      saturday: 'Dissabte',
+      weekend: 'Ds – Dg',
+      closed: 'Tancat',
       rights: 'Tots els drets reservats.',
     },
     home: {
@@ -94,8 +95,7 @@ export const messages = {
       },
       hours: {
         weekdays: 'Dilluns – Divendres',
-        saturday: 'Dissabte',
-        sunday: 'Diumenge',
+        weekend: 'Dissabte – Diumenge',
         closed: 'Tancat',
       },
       form: {
@@ -175,7 +175,8 @@ export const messages = {
       accessories: 'Accesorios',
       store: 'Tienda',
       weekdays: 'Lun – Vie',
-      saturday: 'Sábado',
+      weekend: 'Sáb – Dom',
+      closed: 'Cerrado',
       rights: 'Todos los derechos reservados.',
     },
     home: {
@@ -241,8 +242,7 @@ export const messages = {
       },
       hours: {
         weekdays: 'Lunes – Viernes',
-        saturday: 'Sábado',
-        sunday: 'Domingo',
+        weekend: 'Sábado – Domingo',
         closed: 'Cerrado',
       },
       form: {
