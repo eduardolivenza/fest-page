@@ -11,7 +11,7 @@ export const STORE = {
   /** Shown as one line on the contact page. */
   city: '43800 Valls, Tarragona',
   phone: '+34 977 608 088',
-  email: 'info@fest.cat',
+  email: 'contact@fest.cat',
   /** Where the map pin of the Google Maps embed is. */
   geo: { latitude: 41.2867953, longitude: 1.2581613 },
   mapsEmbed:
@@ -19,12 +19,11 @@ export const STORE = {
   mapsUrl: 'https://maps.app.goo.gl/b5ztEJ13dGMU3Ge7A',
   /** The Google Business Profile. */
   googleBusinessUrl: 'https://share.google/7ehKKSOd5XuNttQM0',
-  /** Opening hours, 24 h: weekdays (split shift) and Saturday morning; closed on Sunday. */
+  /** Opening hours, 24 h: weekdays (split shift); closed on Saturday and Sunday. */
   hours: {
     weekdays: [
       ['10:00', '14:00'],
       ['16:30', '20:00'],
     ],
-    saturday: [['10:00', '14:00']],
   },
 } as const;

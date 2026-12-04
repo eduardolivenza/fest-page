@@ -55,7 +55,6 @@ export function storeJsonLd(locale: Locale): JsonLd {
     knowsLanguage: ['ca', 'es'],
     openingHoursSpecification: [
       ...openingHours(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], STORE.hours.weekdays),
-      ...openingHours(['Saturday'], STORE.hours.saturday),
     ],
     currenciesAccepted: 'EUR',
   };

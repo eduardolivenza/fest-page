@@ -22,10 +22,10 @@ function productLine(product: Product): string {
   return `- [${p.name}](${SITE_URL}${path}) · [${product.name}](${SITE_URL}${localePath('es', path)}): ${ca.product.categories[p.category]} / ${es.product.categories[p.category]}, ${price}`;
 }
 
-/** Opening hours from STORE, e.g. "Dl–Dv / L–V 10:00–14:00, 16:30–20:00; Ds / S 10:00–14:00". */
+/** Opening hours from STORE, e.g. "Dl–Dv / L–V 10:00–14:00, 16:30–20:00; Ds–Dg / S–D tancat / cerrado". */
 function hours(): string {
   const ranges = (r: readonly (readonly [string, string])[]) => r.map(([a, b]) => `${a}–${b}`).join(', ');
-  return `Dl–Dv / L–V ${ranges(STORE.hours.weekdays)}; Ds / S ${ranges(STORE.hours.saturday)}; Dg / D tancat / cerrado`;
+  return `Dl–Dv / L–V ${ranges(STORE.hours.weekdays)}; Ds–Dg / S–D tancat / cerrado`;
 }
 
 /** Plain-text summary of the shop for AI assistants (https://llmstxt.org): who, where, when, what. */
