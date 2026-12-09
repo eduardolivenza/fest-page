@@ -60,6 +60,9 @@ export function storeJsonLd(locale: Locale): JsonLd {
   };
 }
 
+/** No online checkout: every product is bought in the shop in Valls. */
+const AVAILABILITY = 'https://schema.org/InStoreOnly';
+
 export function productJsonLd(product: Product, locale: Locale): JsonLd {
   const p = localizeProduct(product, locale);
   const url = `${SITE_URL}${localePath(locale, `/products/${encodeURIComponent(p.slug)}`)}`;
@@ -83,6 +86,7 @@ export function productJsonLd(product: Product, locale: Locale): JsonLd {
             price: low,
             priceCurrency: 'EUR',
             itemCondition: 'https://schema.org/NewCondition',
+            availability: AVAILABILITY,
             url,
             seller: { '@id': STORE_ID },
           }
@@ -93,6 +97,7 @@ export function productJsonLd(product: Product, locale: Locale): JsonLd {
             offerCount: prices.length,
             priceCurrency: 'EUR',
             itemCondition: 'https://schema.org/NewCondition',
+            availability: AVAILABILITY,
             url,
             seller: { '@id': STORE_ID },
           },
