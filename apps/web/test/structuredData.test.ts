@@ -57,13 +57,25 @@ describe('structured data', () => {
       name: 'Matalàs Visco Confort',
       category: 'Matalàs',
       image: ['https://api.festdescans.com/media/a.jpg'],
-      offers: { '@type': 'Offer', price: 499, priceCurrency: 'EUR', seller: { '@id': STORE_ID } },
+      offers: {
+        '@type': 'Offer',
+        price: 499,
+        priceCurrency: 'EUR',
+        availability: 'https://schema.org/InStoreOnly',
+        seller: { '@id': STORE_ID },
+      },
     });
   });
 
   it('gives a product with sizes its price range', () => {
     const ld = productJsonLd(product({ sizes: [size(90, 190, 399), size(150, 190, 699)] }), 'ca');
-    expect(ld['offers']).toMatchObject({ '@type': 'AggregateOffer', lowPrice: 399, highPrice: 699, offerCount: 2 });
+    expect(ld['offers']).toMatchObject({
+      '@type': 'AggregateOffer',
+      lowPrice: 399,
+      highPrice: 699,
+      offerCount: 2,
+      availability: 'https://schema.org/InStoreOnly',
+    });
     expect(ld['size']).toEqual(['90 × 190 cm', '150 × 190 cm']);
   });
 
