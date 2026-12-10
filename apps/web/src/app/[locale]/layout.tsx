@@ -36,6 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: [{ url: '/store/facade-1.jpg', alt: messages[locale].home.gallery.altFacade }],
     },
     twitter: { card: 'summary_large_image' },
+    // Bing Webmaster Tools ownership check: renders <meta name="msvalidate.01" ...>; keep it or Bing un-verifies the site.
+    verification: { other: { 'msvalidate.01': '02787E751D38AE2D54A3A32B257FE00F' } },
   };
 }
 
