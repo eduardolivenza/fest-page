@@ -2,7 +2,7 @@ FROM node:26.15.0-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 # Keep in sync with "packageManager" in package.json. Corepack is not bundled with Node 25+.
-RUN npm install -g pnpm@12.27.0
+RUN npm install -g pnpm@12.28.0
 
 FROM base AS deps
 WORKDIR /repo
