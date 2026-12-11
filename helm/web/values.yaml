@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/eduardolivenza/festpage/web
-  tag: web-v1.11.3
+  tag: web-v1.12.0
   pullPolicy: IfNotPresent
 replicas: 1
 service:
