@@ -45,7 +45,7 @@ class PrismaBaselineTest {
     @Test
     void baselinesTheSchemaAndServesTheExistingData() {
         assertThat(jdbc.sql("select version || ' ' || type from flyway_schema_history").query(String.class).list())
-                .containsExactly("1 BASELINE", "2 SQL", "3 SQL", "4 SQL", "5 SQL", "6 SQL", "7 SQL"); // add each new V<n> migration here
+                .containsExactly("1 BASELINE", "2 SQL", "3 SQL", "4 SQL", "5 SQL", "6 SQL", "7 SQL", "8 SQL"); // add each new V<n> migration here
         assertThat(mvc.get().uri("/api/products/matalas")).hasStatusOk().bodyJson()
                 .isLenientlyEqualTo("{\"id\":\"cprod1\",\"name\":\"Matalàs\",\"price\":499.90}");
         // V6 seeds the FAQ the site showed until then, in both languages and in order.
@@ -56,6 +56,13 @@ class PrismaBaselineTest {
                 .contains("contact@fest.cat").doesNotContain("info@fest.cat");
         assertThat(mvc.get().uri("/api/faqs")).hasStatusOk().bodyJson().extractingPath("$[1].es.answer").asString()
                 .endsWith("Sábado y domingo, cerrado.").doesNotContain("Sábado, de");
+        // V8 sets the new weekday hours and adds the unit number to the address.
+        assertThat(mvc.get().uri("/api/faqs")).hasStatusOk().bodyJson().extractingPath("$[1].ca.answer").asString()
+                .startsWith("De dilluns a divendres, de 9:00 a 13:00 i de 17:00 a 19:00.");
+        assertThat(mvc.get().uri("/api/faqs")).hasStatusOk().bodyJson().extractingPath("$[1].es.answer").asString()
+                .startsWith("De lunes a viernes, de 9:00 a 13:00 y de 17:00 a 19:00.");
+        assertThat(mvc.get().uri("/api/faqs")).hasStatusOk().bodyJson().extractingPath("$[0].es.answer").asString()
+                .contains("Carrer Lluís Homs, 3 (Local 1G1), 43800 Valls");
     }
 
     /** What production looks like before the first Java deploy: the V1 schema, created by Prisma. */

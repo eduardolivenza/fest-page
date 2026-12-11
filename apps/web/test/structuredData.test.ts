@@ -43,11 +43,11 @@ describe('structured data', () => {
       '@id': STORE_ID,
       name: 'Fest Descans',
       telephone: '+34977608088',
-      address: { streetAddress: 'Carrer Lluís Homs, 3', postalCode: '43800', addressLocality: 'Valls' },
+      address: { streetAddress: 'Carrer Lluís Homs, 3 (Local 1G1)', postalCode: '43800', addressLocality: 'Valls' },
     });
     expect(store['openingHoursSpecification']).toEqual([
-      expect.objectContaining({ dayOfWeek: expect.arrayContaining(['Monday', 'Friday']), opens: '10:00', closes: '14:00' }),
-      expect.objectContaining({ opens: '16:30', closes: '20:00' }),
+      expect.objectContaining({ dayOfWeek: expect.arrayContaining(['Monday', 'Friday']), opens: '09:00', closes: '13:00' }),
+      expect.objectContaining({ opens: '17:00', closes: '19:00' }),
     ]);
   });
 
@@ -130,9 +130,9 @@ describe('llms.txt', () => {
     const text = await res.text();
     expect(res.headers.get('content-type')).toContain('text/plain');
     expect(text).toMatch(/^# Fest Descans\n/);
-    expect(text).toContain('Carrer Lluís Homs, 3, 43800 Valls');
+    expect(text).toContain('Carrer Lluís Homs, 3 (Local 1G1), 43800 Valls');
     expect(text).toContain('Tienda de colchones en Valls');
-    expect(text).toContain('Horari / Horario: Dl–Dv / L–V 10:00–14:00, 16:30–20:00; Ds–Dg / S–D tancat / cerrado');
+    expect(text).toContain('Horari / Horario: Dl–Dv / L–V 09:00–13:00, 17:00–19:00; Ds–Dg / S–D tancat / cerrado');
     expect(text).toContain('## Preguntes freqüents\n\n- Puc provar els matalassos? Sí, a la botiga.');
     expect(text).toContain('## Preguntas frecuentes\n\n- ¿Puedo probar los colchones? Sí, en la tienda.');
     expect(text).toContain(
