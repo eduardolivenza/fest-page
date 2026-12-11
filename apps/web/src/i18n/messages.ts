@@ -79,7 +79,7 @@ export const messages = {
       brandStrip: {
         line1: "EL DESCANS ÉS L'EQUILIBRI",
         line2: 'DEL BENESTAR',
-        address: 'Carrer Lluís Homs, 3 · 43800 Valls, Tarragona',
+        address: 'Carrer Lluís Homs, 3 (Local 1G1) · 43800 Valls, Tarragona',
         directions: 'Com arribar',
         altShowroom: 'Showroom',
       },
@@ -226,7 +226,7 @@ export const messages = {
       brandStrip: {
         line1: "EL DESCANS ÉS L'EQUILIBRI",
         line2: 'DEL BENESTAR',
-        address: 'Carrer Lluís Homs, 3 · 43800 Valls, Tarragona',
+        address: 'Carrer Lluís Homs, 3 (Local 1G1) · 43800 Valls, Tarragona',
         directions: 'Cómo llegar',
         altShowroom: 'Showroom',
       },

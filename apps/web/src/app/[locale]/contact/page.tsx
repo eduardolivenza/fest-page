@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Button } from '@festpage/ui';
 import { useT } from '@/i18n';
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/Turnstile';
-import { STORE } from '@/lib/store';
+import { STORE, WEEKDAY_HOURS } from '@/lib/store';
 
 export default function ContactPage() {
   const { t } = useT();
@@ -14,7 +14,7 @@ export default function ContactPage() {
   const turnstileRef = useRef<TurnstileHandle>(null);
 
   const hours = [
-    { days: c.hours.weekdays, time: '10:00 – 14:00 / 16:30 – 20:00' },
+    { days: c.hours.weekdays, time: WEEKDAY_HOURS },
     { days: c.hours.weekend, time: c.hours.closed },
   ];
 

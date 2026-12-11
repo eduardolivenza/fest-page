@@ -3,7 +3,7 @@ export const STORE = {
   name: 'Fest Descans',
   legalTagline: 'Centre Tècnic del Descans',
   foundingYear: 1999,
-  street: 'Carrer Lluís Homs, 3',
+  street: 'Carrer Lluís Homs, 3 (Local 1G1)',
   postalCode: '43800',
   locality: 'Valls',
   region: 'Tarragona',
@@ -22,8 +22,11 @@ export const STORE = {
   /** Opening hours, 24 h: weekdays (split shift); closed on Saturday and Sunday. */
   hours: {
     weekdays: [
-      ['10:00', '14:00'],
-      ['16:30', '20:00'],
+      ['09:00', '13:00'],
+      ['17:00', '19:00'],
     ],
   },
 } as const;
+
+/** The weekday hours as shown on the site, e.g. "09:00 – 13:00 / 17:00 – 19:00". */
+export const WEEKDAY_HOURS = STORE.hours.weekdays.map(([opens, closes]) => `${opens} – ${closes}`).join(' / ');

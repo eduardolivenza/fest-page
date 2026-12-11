@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useT } from '@/i18n';
+import { STORE, WEEKDAY_HOURS } from '@/lib/store';
 
 export function Footer() {
   const { t, href } = useT();
@@ -36,12 +37,12 @@ export function Footer() {
           <div>
             <h4 className="font-display font-bold uppercase tracking-wider text-white">{t.footer.store}</h4>
             <ul className="mt-3 space-y-2 text-sm">
-              <li>Carrer Lluís Homs, 3</li>
-              <li>43800 Valls, Tarragona</li>
+              <li>{STORE.street}</li>
+              <li>{STORE.city}</li>
             </ul>
             <ul className="mt-4 space-y-2 text-sm">
               <li className="font-semibold text-blue-100">{t.footer.weekdays}</li>
-              <li>10:00 – 14:00 / 16:30 – 20:00</li>
+              <li>{WEEKDAY_HOURS}</li>
               <li className="font-semibold text-blue-100">{t.footer.weekend}</li>
               <li>{t.footer.closed}</li>
             </ul>
@@ -50,7 +51,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-center gap-2 border-t border-brand-blue-700 pt-6 text-xs text-blue-400 sm:flex-row sm:justify-between">
           <p>© {year} Fest Descans. {t.footer.rights}</p>
-          <p>Carrer Lluís Homs, 3 · 43800 Valls · Tarragona</p>
+          <p>{STORE.street} · {STORE.postalCode} {STORE.locality} · {STORE.region}</p>
         </div>
       </div>
     </footer>
