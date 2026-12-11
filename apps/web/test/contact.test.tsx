@@ -58,6 +58,49 @@ describe('contact page', () => {
     await screen.findByText(t.error);
   });
 
+  it('does not send a message under 10 characters and says why', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '');
+    await renderContactPage();
+
+    fillForm();
+    fireEvent.change(screen.getByLabelText(t.message), { target: { value: '  prova   ' } });
+    fireEvent.click(screen.getByRole('button', { name: t.send }));
+
+    await screen.findByText(t.messageTooShort);
+    expect(screen.getByLabelText(t.message).getAttribute('aria-invalid')).toBe('true');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Typing again clears the error back to the hint.
+    fireEvent.change(screen.getByLabelText(t.message), { target: { value: 'Voldria informació.' } });
+    expect(screen.queryByText(t.messageHint)).not.toBeNull();
+  });
+
+  it('does not send a one-letter name and says why', async () => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '');
+    await renderContactPage();
+
+    fillForm();
+    fireEvent.change(screen.getByLabelText(t.name), { target: { value: 'M' } });
+    fireEvent.click(screen.getByRole('button', { name: t.send }));
+
+    await screen.findByText(t.nameTooShort);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [400, t.invalid],
+    [403, t.captcha],
+  ])('explains a %i from the API', async (status, text) => {
+    vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', '');
+    fetchMock.mockResolvedValue(new Response('{}', { status }));
+    await renderContactPage();
+
+    fillForm();
+    fireEvent.click(screen.getByRole('button', { name: t.send }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(text);
+  });
+
   it('with Turnstile: waits for the token and sends it with the message', async () => {
     vi.stubEnv('NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'site-key');
     let issueToken: (token: string) => void = () => {};

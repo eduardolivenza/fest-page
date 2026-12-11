@@ -108,6 +108,11 @@ export const messages = {
         successTitle: 'Missatge enviat!',
         successMsg: 'Ens posarem en contacte amb vosaltres aviat.',
         error: 'Hi ha hagut un error. Torneu-ho a intentar.',
+        nameTooShort: 'El nom ha de tenir com a mínim 2 caràcters.',
+        messageHint: 'Mínim 10 caràcters.',
+        messageTooShort: 'El missatge és massa curt: ha de tenir com a mínim 10 caràcters.',
+        invalid: 'Reviseu les dades: el nom ha de tenir com a mínim 2 caràcters, el correu ha de ser vàlid i el missatge, d\'entre 10 i 2.000 caràcters.',
+        captcha: "No hem pogut comprovar que no sou un robot. Espereu que es completi la verificació i torneu-ho a intentar.",
       },
       map: {
         iframeTitle: 'Ubicació de Fest Descans',
@@ -255,6 +260,11 @@ export const messages = {
         successTitle: '¡Mensaje enviado!',
         successMsg: 'Nos pondremos en contacto contigo pronto.',
         error: 'Hubo un error. Inténtalo de nuevo.',
+        nameTooShort: 'El nombre debe tener como mínimo 2 caracteres.',
+        messageHint: 'Mínimo 10 caracteres.',
+        messageTooShort: 'El mensaje es demasiado corto: debe tener como mínimo 10 caracteres.',
+        invalid: 'Revisa los datos: el nombre debe tener como mínimo 2 caracteres, el email debe ser válido y el mensaje, de entre 10 y 2.000 caracteres.',
+        captcha: 'No hemos podido comprobar que no eres un robot. Espera a que se complete la verificación e inténtalo de nuevo.',
       },
       map: {
         iframeTitle: 'Ubicación de Fest Descans',

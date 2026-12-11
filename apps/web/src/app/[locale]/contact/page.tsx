@@ -6,10 +6,20 @@ import { useT } from '@/i18n';
 import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from '@/components/Turnstile';
 import { STORE } from '@/lib/store';
 
+/** The API's limits (CreateContactRequest): checked here first so the visitor is told what to fix. */
+const NAME_MIN = 2;
+const NAME_MAX = 100;
+const MESSAGE_MIN = 10;
+const MESSAGE_MAX = 2000;
+
+type Status = 'idle' | 'sending' | 'success' | 'error' | 'invalid' | 'captcha';
+type FieldErrors = { name?: boolean; message?: boolean };
+
 export default function ContactPage() {
   const { t } = useT();
   const c = t.contact;
-  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+  const [status, setStatus] = useState<Status>('idle');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const turnstileRef = useRef<TurnstileHandle>(null);
 
@@ -20,9 +30,19 @@ export default function ContactPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setStatus('sending');
-
     const formData = new FormData(e.currentTarget);
+
+    const errors: FieldErrors = {
+      name: String(formData.get('name') ?? '').trim().length < NAME_MIN,
+      message: String(formData.get('message') ?? '').trim().length < MESSAGE_MIN,
+    };
+    setFieldErrors(errors);
+    if (errors.name || errors.message) {
+      setStatus('idle');
+      return;
+    }
+
+    setStatus('sending');
     const body = {
       name: formData.get('name'),
       email: formData.get('email'),
@@ -42,7 +62,8 @@ export default function ContactPage() {
         setStatus('success');
         (e.target as HTMLFormElement).reset();
       } else {
-        setStatus('error');
+        // 400: data the API refuses; 403: the anti-bot check failed. Anything else is our problem.
+        setStatus(res.status === 400 ? 'invalid' : res.status === 403 ? 'captcha' : 'error');
         turnstileRef.current?.reset();
       }
     } catch {
@@ -111,9 +132,15 @@ export default function ContactPage() {
                   <div>
                     <label className="block text-sm font-medium text-gray-700" htmlFor="name">{c.form.name}</label>
                     <input
-                      id="name" name="name" type="text" required
+                      id="name" name="name" type="text" required maxLength={NAME_MAX}
+                      aria-invalid={fieldErrors.name || undefined}
+                      aria-describedby={fieldErrors.name ? 'name-error' : undefined}
+                      onChange={() => fieldErrors.name && setFieldErrors((f) => ({ ...f, name: false }))}
                       className="mt-1 w-full rounded-xl border border-gray-200 px-4 py-3 outline-hidden focus:border-brand-blue-500 focus:ring-2 focus:ring-brand-blue-200"
                     />
+                    {fieldErrors.name && (
+                      <p id="name-error" className="mt-1 text-sm text-red-600">{c.form.nameTooShort}</p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700" htmlFor="phone">{c.form.phone}</label>
@@ -133,13 +160,21 @@ export default function ContactPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700" htmlFor="message">{c.form.message}</label>
                   <textarea
-                    id="message" name="message" required rows={5}
+                    id="message" name="message" required rows={5} maxLength={MESSAGE_MAX}
+                    aria-invalid={fieldErrors.message || undefined}
+                    aria-describedby="message-hint"
+                    onChange={() => fieldErrors.message && setFieldErrors((f) => ({ ...f, message: false }))}
                     className="mt-1 w-full rounded-xl border border-gray-200 px-4 py-3 outline-hidden focus:border-brand-blue-500 focus:ring-2 focus:ring-brand-blue-200"
                   />
+                  <p id="message-hint" className={`mt-1 text-sm ${fieldErrors.message ? 'text-red-600' : 'text-gray-500'}`}>
+                    {fieldErrors.message ? c.form.messageTooShort : c.form.messageHint}
+                  </p>
                 </div>
                 {TURNSTILE_SITE_KEY && <Turnstile ref={turnstileRef} onToken={setTurnstileToken} />}
-                {status === 'error' && (
-                  <p className="text-sm text-red-600">{c.form.error}</p>
+                {(status === 'error' || status === 'invalid' || status === 'captcha') && (
+                  <p role="alert" className="text-sm text-red-600">
+                    {status === 'invalid' ? c.form.invalid : status === 'captcha' ? c.form.captcha : c.form.error}
+                  </p>
                 )}
                 <Button
                   type="submit"
